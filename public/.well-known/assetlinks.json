@@ -4,7 +4,7 @@
     "target": {
       "namespace": "android_app",
       "package_name": "fr.onsignale.mobile",
-      "sha256_cert_fingerprints": ["REMPLACER_PAR_LE_SHA256_DE_LA_CLE_DE_SIGNATURE"]
+      "sha256_cert_fingerprints": ["08:81:61:0F:4A:CE:18:E8:FE:00:AE:6E:E0:DB:66:78:E7:86:3C:F8:28:68:70:50:38:FA:00:4E:B2:FD:1E:A9"]
     }
   }
 ]
