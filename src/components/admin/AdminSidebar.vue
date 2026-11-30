@@ -125,7 +125,7 @@ const ackRatio = computed(() =>
 </script>
 
 <template>
-  <aside class="admin-sidebar font-ui flex w-[248px] flex-none flex-col bg-brand-900 px-3 py-5">
+  <aside class="admin-sidebar font-ui flex min-h-0 w-[248px] flex-none flex-col bg-brand-900 px-3 py-5">
 
     <!-- Identité -->
     <RouterLink to="/admin/signalements" class="flex items-center gap-2.5 px-3 pb-6 pt-1">
@@ -138,8 +138,10 @@ const ackRatio = computed(() =>
       </div>
     </RouterLink>
 
-    <!-- Navigation -->
-    <nav class="flex flex-col gap-0.5">
+    <!-- Navigation : seule la liste défile. Un super-administrateur a une quinzaine d'entrées ;
+         sans cela, sur un écran bas, le pied — et le bouton de déconnexion — sortait du cadre
+         sans que rien ne permette de l'atteindre. -->
+    <nav class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain pb-2" data-testid="sidebar-nav">
       <div class="px-3 pb-2.5 pt-2 text-[11px] font-semibold leading-none tracking-[0.1em] text-brand-500">
         TRAITEMENT
       </div>
@@ -213,13 +215,13 @@ const ackRatio = computed(() =>
     </nav>
 
     <!-- Pied -->
-    <div class="mt-auto flex flex-col gap-3">
+    <div class="flex flex-none flex-col gap-3 pt-2">
 
       <!-- Le chiffre que la commune regarde en premier, là où il ne bouge pas
            d'un écran à l'autre. -->
       <div
         v-if="avgAckDays !== null"
-        class="flex flex-col gap-2.5 rounded-[10px] bg-white/[0.07] p-3.5"
+        class="flex flex-col gap-2.5 rounded-[10px] bg-white/[0.07] p-3.5 [@media(max-height:860px)]:hidden"
       >
         <div class="flex items-center justify-between">
           <div class="text-[11px] font-semibold leading-none tracking-[0.08em] text-brand-500">

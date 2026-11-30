@@ -29,3 +29,18 @@ describe('AdminSidebar — Collectivité', () => {
     expect(wrapper.text()).toContain('Équipe')
   })
 })
+
+describe('AdminSidebar — le pied reste atteignable', () => {
+  it('scrolls the list alone, and keeps the sign-out button outside of it', () => {
+    auth.isAdmin = true
+    auth.isSuperAdmin = true
+    const wrapper = sidebar()
+    const nav = wrapper.find('[data-testid="sidebar-nav"]')
+
+    expect(nav.classes()).toContain('overflow-y-auto')
+    expect(nav.classes()).toContain('min-h-0')
+    // « Se déconnecter » n'est pas dans la liste qui défile : un écran bas ne le fait plus sortir du cadre.
+    expect(nav.find('[title="Se déconnecter"]').exists()).toBe(false)
+    expect(wrapper.find('[title="Se déconnecter"]').exists()).toBe(true)
+  })
+})

@@ -458,7 +458,8 @@ const COLUMNS = computed<DataColumn[]>(() => [
    * La seule piste élastique : tout ce que les autres n'occupent pas lui
    * revient.
    *
-   * Les six colonnes fixes ont été resserrées de 74 px au total à son profit.
+   * Les six colonnes fixes ont été resserrées de 74 px au total à son profit, puis la colonne d'actions de 56 px
+   * de plus (un seul bouton « ⋯ » au lieu de quatre).
    * C'est elle qui porte le titre, et un titre coupé est la seule donnée de
    * cette table qu'on ne peut pas reconstituer de tête — un statut, une date
    * ou un nombre se devinent, « Dégradation du pavage et joints… » non.
@@ -475,7 +476,7 @@ const COLUMNS = computed<DataColumn[]>(() => [
   { key: 'assignee',   label: 'RESPONSABLE', width: '168px' },
   { key: 'votes',      label: 'CONSTATS',  width: '78px' },
   { key: 'created_at', label: 'DATE',      width: '104px' },
-  ...(canAct.value ? [{ key: 'actions', label: 'ACTIONS', width: '112px', align: 'right' as const }] : []),
+  ...(canAct.value ? [{ key: 'actions', label: '', width: '56px', align: 'right' as const }] : []),
 ])
 </script>
 
