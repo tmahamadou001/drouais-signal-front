@@ -50,7 +50,7 @@ const chip = (active: boolean) =>
 </script>
 
 <template>
-  <div class="flex max-h-[70vh] w-[min(420px,calc(100vw-32px))] flex-col gap-4 overflow-y-auto p-4" data-testid="filters-panel">
+  <div class="flex min-h-0 w-[min(420px,calc(100vw-32px))] flex-col gap-4 overflow-y-auto overscroll-contain p-4" data-testid="filters-panel">
     <section class="flex flex-col gap-2">
       <h3 class="text-[11px] font-semibold tracking-[0.08em] text-muted">CATÉGORIE</h3>
       <div v-if="categories.length >= SEARCH_FROM" class="relative">

@@ -15,7 +15,7 @@
  * Ajouter un filtre, c'est ajouter une ligne au panneau — pas une rangée de plus
  * dans la barre, qui est ce qui la rendait illisible.
  */
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import FiltersPanel from './FiltersPanel.vue'
 import ActiveFilterChips, { type ActiveChip } from './ActiveFilterChips.vue'
@@ -54,7 +54,19 @@ type Menu = 'filters' | 'closed' | 'sort' | null
 const open = ref<Menu>(null)
 const root = ref<HTMLElement | null>(null)
 useDismiss(root, () => { open.value = null })
-const toggle = (menu: Exclude<Menu, null>) => { open.value = open.value === menu ? null : menu }
+const filtersAnchor = ref<HTMLElement | null>(null)
+
+const filtersMaxHeight = ref(480)
+function fitFilters() {
+  const rect = filtersAnchor.value?.getBoundingClientRect()
+  if (rect) filtersMaxHeight.value = Math.max(200, window.innerHeight - rect.bottom - 24)
+}
+const toggle = (menu: Exclude<Menu, null>) => {
+  open.value = open.value === menu ? null : menu
+  if (open.value === 'filters') nextTick(fitFilters)
+}
+onMounted(() => window.addEventListener('resize', fitFilters))
+onBeforeUnmount(() => window.removeEventListener('resize', fitFilters))
 
 const MAIN_TABS = [
   { value: '' as const, label: 'Tous' },
@@ -152,7 +164,7 @@ const quick = (active: boolean) =>
         Réponse reçue<span class="tabular-nums" :class="reply === 'received' ? '' : 'text-muted'">· {{ repliedCount }}</span>
       </button>
 
-      <div class="relative flex-none">
+      <div ref="filtersAnchor" class="relative flex-none">
         <button
           class="flex h-9 items-center gap-2 rounded-[10px] border px-3 text-[13px] font-semibold transition-colors" :class="quick(panelCount > 0)"
           aria-haspopup="dialog" :aria-expanded="open === 'filters'" data-testid="open-filters"
@@ -162,7 +174,7 @@ const quick = (active: boolean) =>
           Filtres
           <span v-if="panelCount > 0" class="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-700 px-1 text-[11px] font-bold tabular-nums text-white" data-testid="filters-count">{{ panelCount }}</span>
         </button>
-        <div v-if="open === 'filters'" class="absolute left-0 top-full z-20 mt-1.5 rounded-xl border border-line bg-white shadow-ds-lg" role="dialog" aria-label="Filtres">
+        <div v-if="open === 'filters'" class="absolute left-0 top-full z-20 mt-1.5 flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-ds-lg" :style="{ maxHeight: `${filtersMaxHeight}px` }" role="dialog" aria-label="Filtres">
           <FiltersPanel
             :category="category" :days="days" :source="source" :reply="reply" :categories="categories"
             :replied-count="repliedCount" :waiting-count="waitingCount"
