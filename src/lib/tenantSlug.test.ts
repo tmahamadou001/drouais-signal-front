@@ -12,6 +12,8 @@ describe('slugProblem', () => {
     expect(slugProblem('Ville de Dreux')).toBe('format')
     expect(slugProblem('-dreux')).toBe('format')
     expect(slugProblem('api')).toBe('reserved')
+    // L'espace Plateforme : une commune qui le prendrait masquerait `vigie.onsignale.fr`.
+    expect(slugProblem(' Vigie ')).toBe('reserved')
   })
 })
 

@@ -12,7 +12,7 @@ const FORMAT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const RESERVED = new Set([
   'www', 'api', 'admin', 'app', 'mail', 'send', 'smtp', 'ftp', 'status',
   'blog', 'docs', 'help', 'support', 'static', 'assets', 'cdn', 'dev',
-  'staging', 'test', 'demo-api', 'localhost', 'onsignale',
+  'staging', 'test', 'demo-api', 'localhost', 'onsignale', 'vigie',
 ])
 
 export type SlugProblem = 'length' | 'format' | 'reserved'
