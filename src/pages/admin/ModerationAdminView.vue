@@ -20,6 +20,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import AppModal from '@/components/AppModal.vue'
 import AppSkeleton from '@/components/ui/AppSkeleton.vue'
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import ListPager from '@/components/ui/ListPager.vue'
 import ModerationCard from '@/components/admin/moderation/ModerationCard.vue'
 import {
   MODERATION_COPY,
@@ -31,7 +32,12 @@ import {
 const { apiFetch } = useApi()
 const toast = useToast()
 
+const PAGE_SIZE = 15
+
 const items = ref<ModerationItem[]>([])
+const page = ref(1)
+const total = ref(0)
+const list = ref<HTMLElement | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
 
@@ -50,13 +56,27 @@ const load = async () => {
   loading.value = true
   error.value = null
   try {
-    const response = await apiFetch('/api/moderation/reports?limit=60')
+    const response = await apiFetch(`/api/moderation/reports?page=${page.value}&limit=${PAGE_SIZE}`)
     items.value = Array.isArray(response?.data) ? response.data : []
+    total.value = response?.pagination?.total ?? items.value.length
+
+    // La page n'existe plus (des signalements ont été supprimés ailleurs) : revenir à la dernière.
+    const lastPage = Math.max(Math.ceil(total.value / PAGE_SIZE), 1)
+    if (page.value > lastPage) {
+      page.value = lastPage
+      await load()
+    }
   } catch (err: any) {
     error.value = err.message ?? 'Chargement impossible'
   } finally {
     loading.value = false
   }
+}
+
+const goTo = async (next: number) => {
+  page.value = next
+  await load()
+  if (list.value) list.value.scrollTop = 0
 }
 
 const ask = (item: ModerationItem, action: ModerationAction) => {
@@ -93,7 +113,7 @@ onMounted(load)
   <div class="font-ui flex min-h-0 flex-1 flex-col bg-canvas">
     <AdminPageHeader />
 
-    <div class="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-7 py-[22px]">
+    <div ref="list" class="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-7 py-[22px]">
       <p class="max-w-3xl flex-none text-[13px] leading-[1.5] text-muted">
         Ces communes n’ont pas d’équipe municipale : personne sur place ne peut retirer un contenu.
         Une photo porte souvent ce qu’elle ne devrait pas — une plaque, une devanture, un visage.
@@ -136,6 +156,16 @@ onMounted(load)
         />
       </div>
     </div>
+
+    <ListPager
+      v-if="total > PAGE_SIZE"
+      :page="page"
+      :page-size="PAGE_SIZE"
+      :total="total"
+      :busy="loading"
+      item-label="signalements"
+      @change="goTo"
+    />
 
     <!-- La photo agrandie : un clic n'importe où, ou Échap, la referme. -->
     <div
