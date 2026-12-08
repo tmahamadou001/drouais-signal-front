@@ -20,9 +20,12 @@
  */
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { isPlatformHost } from '@/lib/platform'
 import ActivityBell from '@/components/admin/ActivityBell.vue'
 
 const route = useRoute()
+// La cloche annonce ce qui se passe dans une commune : la Plateforme n'en a pas.
+const platform = isPlatformHost()
 
 const title = computed(() => (route.meta.title as string | undefined) ?? 'Administration')
 const subtitle = computed(() => route.meta.subtitle as string | undefined)
@@ -43,7 +46,7 @@ const subtitle = computed(() => route.meta.subtitle as string | undefined)
          la page où je me trouve. -->
     <div class="ml-auto flex flex-none items-center gap-2.5 whitespace-nowrap">
       <slot name="actions" />
-      <ActivityBell />
+      <ActivityBell v-if="!platform" />
     </div>
   </header>
 </template>

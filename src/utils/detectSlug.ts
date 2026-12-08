@@ -26,7 +26,12 @@
 /** Les hôtes où il n'y a pas de sous-domaine à lire, et jamais en production. */
 const DEV_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '0.0.0.0'])
 
+import { isPlatformHost } from '@/lib/platform'
+
 export function detectSlug(): string | null {
+  // L'espace Plateforme n'est aucune commune : aucun `X-Tenant-Slug` n'en part.
+  if (isPlatformHost()) return null
+
   const hostname = window.location.hostname
   const parts = hostname.split('.')
 

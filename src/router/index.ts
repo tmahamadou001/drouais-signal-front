@@ -3,10 +3,15 @@ import { useAuthStore } from '@/stores/auth'
 import { pinia } from '@/stores/pinia'
 import { routes } from './routes'
 import { resolveAccess } from './guards'
+import { platformRoutes } from './platformRoutes'
+import { resolvePlatformAccess } from './platformGuards'
+import { isPlatformHost } from '@/lib/platform'
+
+const platform = isPlatformHost()
 
 const router = createRouter({
   history: createWebHistory(),
-  routes,
+  routes: platform ? platformRoutes : routes,
   scrollBehavior(_to, _from, savedPosition) {
     // Si on revient en arrière avec le bouton du navigateur, restaurer la position
     if (savedPosition) {
@@ -25,7 +30,7 @@ router.beforeEach(async (to) => {
     await auth.initialize()
   }
 
-  return resolveAccess(to, {
+  return (platform ? resolvePlatformAccess : resolveAccess)(to, {
     isAuthenticated: Boolean(auth.user),
     isAdmin: auth.isAdmin,
     role: auth.role,

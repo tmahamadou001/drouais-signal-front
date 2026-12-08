@@ -9,6 +9,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { authApi, AuthApiError, type MfaStatus } from '@/lib/authApi'
+import { safeRedirect } from '@/lib/platform'
 import AuthShell from '@/components/auth/AuthShell.vue'
 import SecondFactorChallenge from '@/components/auth/SecondFactorChallenge.vue'
 import SecondFactorEnroll from '@/components/auth/SecondFactorEnroll.vue'
@@ -22,11 +23,7 @@ const status = ref<MfaStatus | null>(null)
 const error = ref<string | null>(null)
 const adding = ref(false)
 
-/** Comme à la connexion : une valeur venue de l'URL ne mène qu'à l'administration. */
-const target = computed(() => {
-  const redirect = route.query.redirect
-  return typeof redirect === 'string' && redirect.startsWith('/admin') ? redirect : '/admin'
-})
+const target = computed(() => safeRedirect(route.query.redirect))
 
 const step = computed(() => {
   if (!status.value) return 'loading'

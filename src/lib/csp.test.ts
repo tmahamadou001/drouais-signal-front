@@ -39,3 +39,21 @@ describe('Content-Security-Policy', () => {
     expect(directive('img-src')).toContain('https://*.tile.openstreetmap.org')
   })
 })
+
+describe('platform space headers', () => {
+  type Rule = { source: string; has?: object[]; missing?: object[]; headers: { key: string; value: string }[] }
+  const rules = (config.headers as Rule[]).filter((rule) => rule.source === '/(.*)')
+  const policy = (rule?: Rule) => rule?.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? ''
+  const strict = rules.find((rule) => rule.has)
+
+  it('gives vigie its own rule, and only one rule per host', () => {
+    expect(rules).toHaveLength(2)
+    expect(rules.find((rule) => rule.missing)?.missing).toEqual(strict?.has)
+  })
+
+  it('forbids inline scripts there, and still reaches the API', () => {
+    expect(policy(strict)).toContain("script-src 'self';")
+    expect(policy(strict)).toContain('https://api.onsignale.fr')
+    expect(policy(strict)).toContain("frame-ancestors 'none'")
+  })
+})

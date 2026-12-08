@@ -13,9 +13,11 @@
  */
 import { computed } from 'vue'
 import { useTenantStore } from '@/stores/tenant'
+import { isPlatformHost } from '@/lib/platform'
 import BrandLogoDraw from '@/components/BrandLogoDraw.vue'
 
 const tenant = useTenantStore()
+const platform = isPlatformHost()
 
 /**
  * Le seul chiffre que cet écran peut montrer honnêtement.
@@ -46,11 +48,13 @@ const activeCategoryCount = computed(() => tenant.activeCategories.length)
 
       <div class="mt-auto flex flex-col gap-[18px]">
         <h2 class="text-[34px] font-bold leading-[1.2] tracking-[-0.02em] text-white xl:text-[40px]">
-          Espace<br>des services techniques
+          <template v-if="platform">Vigie<br>espace Plateforme</template>
+          <template v-else>Espace<br>des services techniques</template>
         </h2>
         <p class="max-w-[420px] text-[15px] leading-[1.55] text-brand-100 xl:text-base">
-          Les signalements des habitants arrivent ici. Vous les qualifiez, les affectez
-          et suivez leur résolution.
+          {{ platform
+            ? 'Collectivités, prospects, modération et journaux d’audit. Accès réservé.'
+            : 'Les signalements des habitants arrivent ici. Vous les qualifiez, les affectez et suivez leur résolution.' }}
         </p>
       </div>
 

@@ -12,6 +12,7 @@ import { useAuthStore } from '@/stores/auth'
 import AppIcon from '@/components/AppIcon.vue'
 import AuthShell from '@/components/auth/AuthShell.vue'
 import AuthField from '@/components/auth/AuthField.vue'
+import { isPlatformHost, safeRedirect } from '@/lib/platform'
 
 const router = useRouter()
 const route = useRoute()
@@ -24,17 +25,12 @@ const showPassword = ref(false)
 const isLoading = computed(() => authStore.loading)
 const errorMessage = computed(() => authStore.error)
 
-/**
- * Où aller une fois connecté.
- *
- * `?redirect=` n'est suivi que s'il désigne l'administration : c'est le seul
- * espace du web, et une valeur venue de l'URL ne doit pas pouvoir envoyer
- * ailleurs.
- */
-const redirectTo = computed(() => {
-  const target = route.query.redirect
-  return typeof target === 'string' && target.startsWith('/admin') ? target : '/admin'
-})
+/** Où aller une fois connecté : `safeRedirect` ne suit que les adresses de l'espace courant. */
+const redirectTo = computed(() => safeRedirect(route.query.redirect))
+
+const platform = isPlatformHost()
+/** Qui entre ici : toute l'équipe dans une commune, le seul super-administrateur sur la Plateforme. */
+const mayEnter = () => (platform ? authStore.isSuperAdmin : authStore.isTeamMember)
 
 /** Posé par le garde du routeur quand le compte n'a pas accès. */
 const accessDenied = computed(() => route.query.denied === '1')
@@ -51,7 +47,7 @@ const accessDenied = computed(() => route.query.denied === '1')
 const deniedAfterLogin = ref(false)
 
 onMounted(() => {
-  if (authStore.isTeamMember) router.replace(redirectTo.value)
+  if (mayEnter()) router.replace(redirectTo.value)
 })
 
 async function handleSubmit() {
@@ -80,7 +76,7 @@ async function handleSubmit() {
    * Le rôle est vérifié en base, pas dans le jeton : `login` l'a déjà chargé
    * quand il rend la main, donc le test porte sur une valeur sûre.
    */
-  if (authStore.isTeamMember) {
+  if (mayEnter()) {
     router.replace(redirectTo.value)
     return
   }
@@ -94,7 +90,7 @@ async function handleSubmit() {
     <div class="flex flex-col gap-[7px]">
       <h1 class="text-[26px] font-bold leading-[1.2] tracking-[-0.01em] text-brand-900">Connexion</h1>
       <p class="text-[15px] leading-[1.5] text-muted">
-        Accédez à l’espace d’administration.
+        {{ platform ? 'Espace Plateforme, réservé au super administrateur.' : 'Accédez à l’espace d’administration.' }}
       </p>
     </div>
 
@@ -118,7 +114,7 @@ async function handleSubmit() {
         autocomplete="current-password"
         placeholder="••••••••"
       >
-        <template #aside>
+        <template v-if="!platform" #aside>
           <RouterLink
             to="/auth/forgot-password"
             class="whitespace-nowrap text-xs font-semibold leading-none text-brand-700 hover:underline"
@@ -146,7 +142,7 @@ async function handleSubmit() {
       >
         <AppIcon name="CircleX" :size="16" class="mt-px flex-none text-status-danger" />
         <p class="text-[13px] leading-[1.4] text-red-700">
-          {{ errorMessage || 'Ce compte n’a pas accès à l’administration de cette commune.' }}
+          {{ errorMessage || (platform ? 'Ce compte n’a pas accès à l’espace Plateforme.' : 'Ce compte n’a pas accès à l’administration de cette commune.') }}
         </p>
       </div>
 
@@ -166,7 +162,7 @@ async function handleSubmit() {
       </button>
     </form>
 
-    <div class="flex items-start gap-[11px] rounded-xl border border-line bg-white px-4 py-3.5">
+    <div v-if="!platform" class="flex items-start gap-[11px] rounded-xl border border-line bg-white px-4 py-3.5">
       <AppIcon name="Smartphone" :size="18" :stroke-width="1.75" class="mt-px flex-none text-brand-700" />
       <p class="text-[13px] leading-[1.5] text-muted">
         Vous êtes habitant ? Les signalements se font depuis l’application mobile OnSignale.

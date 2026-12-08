@@ -15,11 +15,19 @@ import { watch } from 'vue'
 import { Analytics } from '@vercel/analytics/vue'
 import { RouterView, useRoute } from 'vue-router'
 import { useTenantStore } from '@/stores/tenant'
+import { isPlatformHost } from '@/lib/platform'
+import { useIdleLogout } from '@/composables/useIdleLogout'
 import TenantNotFoundView from '@/pages/TenantNotFoundView.vue'
 import TenantUnavailableView from '@/pages/TenantUnavailableView.vue'
 
 const tenantStore = useTenantStore()
 const route = useRoute()
+
+const platform = isPlatformHost()
+if (platform) {
+  useIdleLogout()
+  document.title = 'OnSignale — Vigie'
+}
 
 // Une nouvelle page se lit depuis le haut.
 watch(() => route.path, () => {
@@ -46,13 +54,15 @@ function updateMeta(cityName: string) {
 
 watch(
   () => tenantStore.config?.city_name ?? tenantStore.name,
-  (cityName) => { if (cityName) updateMeta(cityName) },
+  // La Plateforme n'a pas de commune : son titre, posé plus haut, reste.
+  (cityName) => { if (cityName && !platform) updateMeta(cityName) },
   { immediate: true }
 )
 </script>
 
 <template>
-  <Analytics />
+  <!-- Aucune mesure d'audience sur l'espace Plateforme. -->
+  <Analytics v-if="!platform" />
 
   <div class="flex min-h-screen flex-col">
     <main class="flex flex-1 flex-col">

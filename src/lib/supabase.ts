@@ -10,10 +10,14 @@ if (!supabaseUrl || !supabaseAnonKey) {
   )
 }
 
+import { isPlatformHost } from './platform'
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     autoRefreshToken: true,
     persistSession: true,
+    // Sur l'espace Plateforme, la session ne survit pas à la fermeture de l'onglet.
+    ...(isPlatformHost() ? { storage: window.sessionStorage } : {}),
     detectSessionInUrl: true,
   },
 })

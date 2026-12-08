@@ -67,4 +67,12 @@ describe('detectSlug', () => {
 
     expect(detectSlug()).toBe('la-loupe')
   })
+
+  it('names no commune on the platform space, even with a development fallback', () => {
+    vi.stubEnv('VITE_DEV_TENANT', 'dreux')
+    for (const host of ['vigie.onsignale.fr', 'vigie.localhost']) {
+      at(host)
+      expect(detectSlug()).toBeNull()
+    }
+  })
 })
