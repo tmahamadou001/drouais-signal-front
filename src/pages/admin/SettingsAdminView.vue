@@ -19,13 +19,13 @@
 import { ref, onMounted, computed, watch } from 'vue'
 import { useTenantStore } from '@/stores/tenant'
 import { useAuthStore } from '@/stores/auth'
+import { platformUrl } from '@/lib/platform'
 import { useApi } from '@/composables/useApi'
 import type { TenantCategory } from '@/types/tenant'
 import AppIcon from '@/components/AppIcon.vue'
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import AppSkeleton from '@/components/ui/AppSkeleton.vue'
 import { categoryGlyph } from '@/lib/categories'
-import { RouterLink } from 'vue-router'
 
 const tenantStore = useTenantStore()
 const authStore = useAuthStore()
@@ -793,13 +793,15 @@ watch(activeTab, () => { openSlug.value = null })
             Aucun réglage n’a encore été modifié.
           </p>
 
-          <RouterLink
-            to="/admin/audit"
+          <!-- Le journal vit sur la Plateforme : seul le super-administrateur le lit à l'écran. -->
+          <a
+            v-if="authStore.isSuperAdmin"
+            :href="platformUrl('/audit')"
             class="mt-auto flex items-center gap-[7px] whitespace-nowrap text-xs font-semibold leading-none text-brand-700 hover:underline"
           >
             <AppIcon name="ScrollText" :size="15" :stroke-width="1.75" />
             Voir dans les logs d’audit
-          </RouterLink>
+          </a>
         </div>
       </div>
     </div>

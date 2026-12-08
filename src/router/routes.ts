@@ -1,5 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
 import { teamLinkRedirect } from './teamLink'
+import { movedRoutes } from './moved'
 
 /**
  * La table des routes, séparée de la création du routeur.
@@ -157,35 +158,7 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('@/pages/admin/SettingsAdminView.vue'),
         meta: { minRole: 'admin', title: 'Paramètres', subtitle: 'Réglages de la collectivité' },
       },
-      {
-        path: 'prospects',
-        name: 'AdminProspects',
-        component: () => import('@/pages/admin/ProspectsAdminView.vue'),
-        meta: { requiresSuperAdmin: true, title: 'Communes sans mairie', subtitle: 'Silencieuses, ouvertes au public, et liste d’attente' },
-      },
-      /**
-       * La modération ne concerne que les communes ouvertes au public sans
-       * mairie : ailleurs, ce sont les agents de la commune qui modèrent, depuis
-       * leur propre écran de signalements.
-       */
-      {
-        path: 'moderation',
-        name: 'AdminModeration',
-        component: () => import('@/pages/admin/ModerationAdminView.vue'),
-        meta: { requiresSuperAdmin: true, title: 'Modération', subtitle: 'Ce qui est publié dans les communes sans mairie' },
-      },
-      {
-        path: 'plateforme',
-        name: 'AdminPlatform',
-        component: () => import('@/pages/admin/PlatformAdminView.vue'),
-        meta: { requiresSuperAdmin: true, title: 'Plateforme', subtitle: 'Toutes les collectivités' },
-      },
-      {
-        path: 'audit',
-        name: 'AdminAudit',
-        component: () => import('@/pages/admin/AuditLogsAdminView.vue'),
-        meta: { requiresSuperAdmin: true, title: 'Logs d’audit', subtitle: 'Toutes les actions critiques · super administrateur' },
-      }
+      ...movedRoutes,
     ]
   },
   {

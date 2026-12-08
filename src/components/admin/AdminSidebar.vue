@@ -87,12 +87,8 @@ const collectivityItems = computed<NavItem[]>(() => [
   { id: 'services',  label: 'Services',     icon: 'Network',           route: '/admin/services',   visible: auth.isAdmin },
   { id: 'templates', label: 'Modèles',      icon: 'MessageSquareText', route: '/admin/modeles',    visible: auth.isAdmin },
   { id: 'routing',   label: 'Aiguillage',   icon: 'Route',             route: '/admin/aiguillage', visible: auth.isAdmin },
-  { id: 'prospects', label: 'Prospects',    icon: 'Handshake',         route: '/admin/prospects',  visible: auth.isSuperAdmin },
-  { id: 'moderation', label: 'Modération',  icon: 'ShieldAlert',       route: '/admin/moderation', visible: auth.isSuperAdmin },
-  { id: 'platform',  label: 'Plateforme',   icon: 'Globe',             route: '/admin/plateforme', visible: auth.isSuperAdmin },
   { id: 'mfa',       label: 'Double authentification', icon: 'ShieldCheck', route: '/double-authentification', visible: auth.isSuperAdmin },
   { id: 'settings',  label: 'Paramètres',   icon: 'SlidersHorizontal', route: '/admin/parametres', visible: auth.isAdmin },
-  { id: 'audit',     label: 'Logs d’audit', icon: 'ScrollText',        route: '/admin/audit',      visible: auth.isSuperAdmin },
 ].filter((item) => item.visible))
 
 function isActive(itemRoute: string): boolean {

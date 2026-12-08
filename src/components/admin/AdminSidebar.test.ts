@@ -44,3 +44,14 @@ describe('AdminSidebar — le pied reste atteignable', () => {
     expect(wrapper.find('[title="Se déconnecter"]').exists()).toBe(true)
   })
 })
+
+describe('AdminSidebar — platform screens', () => {
+  it('no longer lists them, even for a super admin', () => {
+    auth.isAdmin = true
+    auth.isSuperAdmin = true
+    const text = sidebar().text()
+
+    for (const label of ['Prospects', 'Modération', 'Plateforme', 'Logs d’audit']) expect(text).not.toContain(label)
+    expect(text).toContain('Double authentification')
+  })
+})

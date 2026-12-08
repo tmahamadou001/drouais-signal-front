@@ -10,6 +10,8 @@ interface Props {
   cancelText?: string
   confirmVariant?: 'danger' | 'primary' | 'warning'
   loading?: boolean
+  /** Le bouton de confirmation attend quelque chose (un nom recopié, un motif). */
+  confirmDisabled?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -17,6 +19,7 @@ const props = withDefaults(defineProps<Props>(), {
   cancelText: 'Annuler',
   confirmVariant: 'primary',
   loading: false,
+  confirmDisabled: false,
 })
 
 const emit = defineEmits<{
@@ -87,7 +90,7 @@ const handleBackdropClick = () => {
             </button>
             <button
               @click="handleConfirm"
-              :disabled="loading"
+              :disabled="loading || confirmDisabled"
               :class="confirmButtonClass"
             >
               <span v-if="loading" class="inline-flex items-center gap-2">

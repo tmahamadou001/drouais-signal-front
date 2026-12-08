@@ -24,6 +24,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import { describeMetadata } from '@/lib/auditMetadata'
 import { auditActionInfo } from '@/lib/auditActions'
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import AuditUserCell from '@/components/admin/audit/AuditUserCell.vue'
 import FilterSelect from '@/components/admin/FilterSelect.vue'
 
 const { apiFetch } = useApi()
@@ -388,14 +389,7 @@ const COLUMNS = computed<DataColumn[]>(() => [
         </template>
 
         <template #cell-user="{ row }">
-          <div class="min-w-0">
-            <div class="truncate text-[13px] font-semibold leading-[1.3] text-ink">
-              {{ row.user_email || 'Anonyme' }}
-            </div>
-            <div class="truncate text-[11px] font-medium leading-[1.3] text-muted">
-              {{ row.user_role || '—' }}
-            </div>
-          </div>
+          <AuditUserCell :email="row.user_email" :role="row.user_role" :tenant-slug="row.tenant_slug" />
         </template>
 
         <template #cell-action="{ row }">

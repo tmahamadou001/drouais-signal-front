@@ -11,6 +11,7 @@ import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import AdminSidebar from '@/components/admin/AdminSidebar.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import InterventionBanner from '@/components/admin/InterventionBanner.vue'
 import ToastHost from '@/components/ui/ToastHost.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useTenantStore } from '@/stores/tenant'
@@ -78,6 +79,7 @@ const navItems = computed(() => [
     />
 
     <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <InterventionBanner />
       <main class="flex min-h-0 flex-1 flex-col overflow-hidden pb-20 md:pb-0">
         <router-view />
       </main>

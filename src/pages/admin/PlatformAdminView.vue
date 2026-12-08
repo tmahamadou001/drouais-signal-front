@@ -20,11 +20,12 @@ import { ref, onMounted, computed } from 'vue'
 import { useApi } from '@/composables/useApi'
 import { useToast } from '@/composables/useToast'
 import AppIcon from '@/components/AppIcon.vue'
-import AppModal from '@/components/AppModal.vue'
 import DataTable, { type DataColumn } from '@/components/DataTable.vue'
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import PlatformStatsCards from '@/pages/admin/platform/PlatformStatsCards.vue'
 import CreateTenantDialog, { type NewTenant } from '@/pages/admin/platform/CreateTenantDialog.vue'
+import SuspendDialog from '@/pages/admin/platform/SuspendDialog.vue'
+import { communeUrl } from '@/lib/platform'
 import RenameSlugDialog from '@/components/admin/RenameSlugDialog.vue'
 import { useRenameSlug } from '@/composables/useRenameSlug'
 import { tenantStatusInfo, planLabel, ASSIGNABLE_TENANT_STATUSES } from '@/lib/tenantStatus'
@@ -54,7 +55,7 @@ const COLUMNS: DataColumn[] = [
   { key: 'status',        label: 'STATUT',       width: '150px' },
   { key: 'plan',          label: 'PLAN',         width: '120px' },
   { key: 'reports_count', label: 'SIGNALEMENTS', width: '130px' },
-  { key: 'actions',       label: 'STATUT',       width: '160px', align: 'right' },
+  { key: 'actions',       label: 'ACTIONS',      width: '240px', align: 'right' },
 ]
 
 const stats = computed(() => ({
@@ -200,6 +201,17 @@ onMounted(load)
 
         <template #cell-actions="{ row }">
           <div class="flex items-center justify-end gap-2">
+          <!-- Nouvel onglet, nouvelle connexion : aucune session ne passe d'une adresse à l'autre. -->
+          <a
+            :href="communeUrl(row.slug)"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex h-[30px] flex-none items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-xs font-semibold text-ink hover:border-brand-700"
+            @click.stop
+          >
+            <AppIcon name="ExternalLink" :size="13" :stroke-width="1.8" />
+            Ouvrir
+          </a>
           <button
             type="button"
             class="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-lg border border-line bg-white text-muted transition-colors hover:text-ink"
@@ -240,16 +252,10 @@ onMounted(load)
       @submit="createTenant"
     />
 
-    <AppModal
-      :open="suspending !== null"
-      title="Suspendre cette collectivité"
-      :description="`${suspending?.name ?? 'Cette commune'} perdra l’accès au back-office, et ses habitants ne pourront plus déposer de signalement. Les données sont conservées.`"
-      confirm-text="Suspendre"
-      cancel-text="Annuler"
-      confirm-variant="danger"
+    <SuspendDialog
+      :name="suspending?.name ?? null"
       @confirm="confirmSuspend"
       @cancel="suspending = null; void refresh()"
-      @close="suspending = null; void refresh()"
     />
   </div>
 </template>
