@@ -27,6 +27,8 @@ export interface AuthUser {
   email: string | null
   role: TenantRole
   isAnonymous: boolean
+  /** Super-administrateur resté au premier facteur : aucun droit tant que le code n'est pas saisi. */
+  mfaRequired?: boolean
 }
 
 export interface AuthSession {
@@ -41,6 +43,21 @@ export interface AuthResult {
   user: AuthUser
   session: AuthSession
 }
+
+export interface MfaStatus {
+  required: boolean
+  /** La session présentée a-t-elle déjà passé le second facteur. */
+  verified: boolean
+  factors: { id: string; name: string }[]
+}
+
+export interface MfaEnrollment {
+  factorId: string
+  qrCode: string
+  secret: string
+}
+
+const bearer = (accessToken: string) => ({ Authorization: `Bearer ${accessToken}` })
 
 export class AuthApiError extends Error {
   readonly code: string
@@ -95,6 +112,22 @@ export const authApi = {
     call<{ user: AuthUser }>('/session', {
       headers: { Authorization: `Bearer ${accessToken}` },
     }),
+
+  mfaStatus: (accessToken: string) => call<MfaStatus>('/mfa', { headers: bearer(accessToken) }),
+
+  mfaEnroll: (accessToken: string, name: string) =>
+    call<MfaEnrollment>('/mfa/enroll', { method: 'POST', headers: bearer(accessToken), body: JSON.stringify({ name }) }),
+
+  /** Rend une session de niveau `aal2`, qui remplace la précédente. */
+  mfaVerify: (accessToken: string, factorId: string, code: string) =>
+    call<{ session: { access_token: string; refresh_token: string } }>('/mfa/verify', {
+      method: 'POST',
+      headers: bearer(accessToken),
+      body: JSON.stringify({ factorId, code }),
+    }),
+
+  mfaRemove: (accessToken: string, factorId: string) =>
+    call<unknown>(`/mfa/${encodeURIComponent(factorId)}`, { method: 'DELETE', headers: bearer(accessToken) }),
 
   forgotPassword: (email: string) =>
     call<unknown>('/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),

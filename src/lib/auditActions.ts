@@ -30,6 +30,12 @@ const TONE = {
 
 export const AUDIT_ACTIONS: Record<string, AuditActionInfo> = {
   'auth.login':                { label: 'Connexion',              icon: 'LogIn',      classes: TONE.quiet },
+  /* Le second facteur du super-administrateur. Un code refusé et un appareil retiré se voient
+     de loin : ce sont les deux traces à regarder si un mot de passe a fuité. */
+  'auth.mfa_enrolled':         { label: 'Appareil d’authentification ajouté', icon: 'ShieldCheck', classes: TONE.people },
+  'auth.mfa_verified':         { label: 'Code vérifié',           icon: 'ShieldCheck', classes: TONE.quiet },
+  'auth.mfa_failed':           { label: 'Code refusé',            icon: 'ShieldAlert', classes: TONE.removed },
+  'auth.mfa_removed':          { label: 'Appareil d’authentification retiré', icon: 'ShieldOff', classes: TONE.removed },
 
   'user.created':              { label: 'Compte créé',            icon: 'UserPlus',   classes: TONE.created },
   'user.invited':              { label: 'Utilisateur invité',     icon: 'Mail',       classes: TONE.people },

@@ -67,6 +67,9 @@ export const useAuthStore = defineStore('auth', () => {
    */
   const canAct = computed(() => isAgent.value)
 
+  /** Le mot de passe est passé, le code de l'application d'authentification pas encore. */
+  const mfaRequired = computed(() => user.value?.mfaRequired === true)
+
   const accessToken = computed(() => session.value?.access_token ?? null)
 
   // ─── Init ─────────────────────────────────────────────
@@ -137,6 +140,16 @@ export const useAuthStore = defineStore('auth', () => {
   async function fetchTenantRole(): Promise<void> {
     const token = session.value?.access_token
     if (token) await loadProfile(token)
+  }
+
+  // ─── SECOND FACTEUR ───────────────────────────────────
+  /** Remplace la session par celle de niveau `aal2`, puis redemande à l'API ce qu'elle ouvre. */
+  async function completeSecondFactor(tokens: { access_token: string; refresh_token: string }): Promise<void> {
+    const { error: sessionError } = await supabase.auth.setSession(tokens)
+    if (sessionError) throw sessionError
+
+    session.value = (await supabase.auth.getSession()).data.session
+    await loadProfile(tokens.access_token)
   }
 
   // ─── CONNEXION ────────────────────────────────────────
@@ -265,7 +278,9 @@ export const useAuthStore = defineStore('auth', () => {
      */
     role: tenantRole,
     accessToken,
+    mfaRequired,
     // Actions
+    completeSecondFactor,
     initialize,
     login,
     forgotPassword,

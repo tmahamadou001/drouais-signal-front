@@ -131,3 +131,34 @@ describe('guard targets', () => {
     }
   })
 })
+
+describe('second factor', () => {
+  const PENDING: AccessState = { ...SUPER_ADMIN, mfaRequired: true }
+
+  it('sends a super admin without a code to enter it, keeping where they were going', () => {
+    expect(resolveAccess(target({ requiresAuth: true, minRole: 'observer' }, '/admin/audit'), PENDING)).toEqual({
+      name: 'second-factor',
+      query: { redirect: '/admin/audit' },
+    })
+  })
+
+  it('lets them stay on the code page: no loop', () => {
+    const page = routes.find((route) => route.name === 'second-factor')!
+    expect(resolveAccess(target(page.meta!), PENDING)).toBeUndefined()
+  })
+
+  it('opens the code page to a super admin before the code is mandatory, to enrol', () => {
+    const page = routes.find((route) => route.name === 'second-factor')!
+    expect(resolveAccess(target(page.meta!), SUPER_ADMIN)).toBeUndefined()
+  })
+
+  it('keeps everyone else away from it', () => {
+    const page = routes.find((route) => route.name === 'second-factor')!
+    expect(resolveAccess(target(page.meta!), ADMIN)).toEqual({ name: 'AdminReports' })
+    expect(resolveAccess(target(page.meta!), ANONYMOUS)).toMatchObject({ name: 'auth' })
+  })
+
+  it('only points to a route that exists', () => {
+    expect(routeNames()).toContain('second-factor')
+  })
+})

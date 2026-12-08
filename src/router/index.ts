@@ -30,6 +30,7 @@ router.beforeEach(async (to) => {
     isAdmin: auth.isAdmin,
     role: auth.role,
     isSuperAdmin: auth.isSuperAdmin,
+    mfaRequired: auth.mfaRequired,
   })
 })
 

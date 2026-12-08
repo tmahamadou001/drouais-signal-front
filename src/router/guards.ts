@@ -21,6 +21,8 @@ export interface AccessState {
   isSuperAdmin: boolean
   /** Le rôle détenu dans la commune courante, `null` si aucun. */
   role: string | null
+  /** Super-administrateur qui n'a pas encore saisi son code. */
+  mfaRequired?: boolean
 }
 
 export function resolveAccess(
@@ -29,6 +31,12 @@ export function resolveAccess(
 ): RouteLocationRaw | undefined {
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
     return { name: 'auth', query: { redirect: to.fullPath } }
+  }
+
+  // Sans le code, aucun écran protégé ne répondrait : autant aller le saisir. La page du code
+  // est exemptée, sinon elle se renverrait à elle-même.
+  if (to.meta.requiresAuth && auth.mfaRequired && !to.meta.secondFactorPage) {
+    return { name: 'second-factor', query: { redirect: to.fullPath } }
   }
 
   /**

@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useTenantStore } from '@/stores/tenant'
 import { useAuthStore } from '@/stores/auth'
 import AppIcon from '@/components/AppIcon.vue'
+import SecondFactorChallenge from '@/components/auth/SecondFactorChallenge.vue'
 
 const router = useRouter()
 const tenantStore = useTenantStore()
@@ -20,6 +21,8 @@ const passwordConfirm = ref('')
 const showPassword = ref(false)
 const submitting = ref(false)
 const formError = ref<string | null>(null)
+/** Un compte super-administrateur : un lien reçu par e-mail ne suffit pas à changer son mot de passe. */
+const needsCode = ref(false)
 
 const INVALID_LINK =
   'Lien invalide ou expiré. Contactez votre administrateur pour recevoir un nouvel email d\'invitation.'
@@ -82,6 +85,12 @@ onMounted(async () => {
   status.value = 'error'
 })
 
+function onSecondFactor(tokens: { access_token: string }) {
+  accessToken.value = tokens.access_token
+  needsCode.value = false
+  submit()
+}
+
 async function submit() {
   formError.value = null
 
@@ -109,6 +118,10 @@ async function submit() {
 
     if (!response.ok) {
       const data = await response.json().catch(() => ({}))
+      if (data.error === 'mfa_required') {
+        needsCode.value = true
+        return
+      }
       throw new Error(data.message ?? 'Une erreur est survenue.')
     }
 
@@ -181,7 +194,13 @@ async function submit() {
           <p class="text-sm text-gray-500 mt-1">Choisissez un mot de passe pour accéder à votre espace OnSignale.</p>
         </div>
 
-        <form @submit.prevent="submit" class="space-y-4">
+        <SecondFactorChallenge
+          v-if="needsCode && accessToken"
+          :access-token="accessToken"
+          @verified="onSecondFactor"
+        />
+
+        <form v-else @submit.prevent="submit" class="space-y-4">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1.5">Mot de passe</label>
             <div class="relative">

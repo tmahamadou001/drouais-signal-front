@@ -47,6 +47,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { guestOnly: true },
   },
   {
+    path: '/double-authentification',
+    name: 'second-factor',
+    component: () => import('@/pages/SecondFactorView.vue'),
+    meta: { requiresAuth: true, requiresSuperAdmin: true, secondFactorPage: true },
+  },
+  {
     path: '/auth/forgot-password',
     name: 'forgot-password',
     component: () => import('@/pages/ForgotPasswordView.vue'),

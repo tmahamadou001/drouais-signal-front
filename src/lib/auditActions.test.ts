@@ -14,6 +14,10 @@ import { AUDIT_ACTIONS, auditActionInfo } from './auditActions'
  */
 const SERVER_ACTIONS = [
   'auth.login',
+  'auth.mfa_enrolled',
+  'auth.mfa_verified',
+  'auth.mfa_failed',
+  'auth.mfa_removed',
   'user.created',
   'user.invited',
   'user.role_changed',
