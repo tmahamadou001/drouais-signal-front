@@ -8,6 +8,7 @@
  */
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
+import { memberLabel } from '@/lib/members'
 import type { DirectoryMember, TenantService } from '@/types/team'
 
 const props = defineProps<{
@@ -90,9 +91,9 @@ function add() {
       <p v-if="members.length === 0" class="text-[13px] text-muted">Personne pour l’instant.</p>
       <ul v-else class="flex flex-col gap-1.5">
         <li v-for="member in members" :key="member.userId" class="flex items-center gap-2 rounded-[10px] border border-line px-3 py-2">
-          <span class="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{{ member.name ?? 'Membre sans nom' }}</span>
+          <span class="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{{ memberLabel(member, 'Membre sans nom') }}</span>
           <span class="text-[11px] text-muted">{{ member.role === 'admin' ? 'Administrateur' : 'Agent' }}</span>
-          <button class="text-faint hover:text-status-danger" :aria-label="`Retirer ${member.name ?? 'ce membre'}`" @click="emit('removeMember', member.userId)">
+          <button class="text-faint hover:text-status-danger" :aria-label="`Retirer ${memberLabel(member, 'ce membre')}`" @click="emit('removeMember', member.userId)">
             <AppIcon name="X" :size="14" />
           </button>
         </li>
@@ -105,7 +106,7 @@ function add() {
         >
           <option value="">Choisir un collègue…</option>
           <option v-for="candidate in available" :key="candidate.userId" :value="candidate.userId">
-            {{ candidate.name ?? 'Membre sans nom' }}
+            {{ memberLabel(candidate, 'Membre sans nom') }}
           </option>
         </select>
         <button

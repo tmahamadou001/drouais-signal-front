@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
             >
               <span class="min-w-0 flex-1 truncate">{{ memberLabel(member) }}</span>
               <span v-if="member.userId === auth.user?.id" class="flex-none text-[11px] font-semibold text-brand-700">Moi</span>
-              <AppIcon v-else-if="member.userId === report.assignee_id" name="Check" :size="14" :stroke-width="2.25" class="flex-none text-brand-700" />
+              <AppIcon v-if="member.userId === report.assignee_id" name="Check" :size="14" :stroke-width="2.25" class="flex-none text-brand-700" />
             </button>
           </li>
           <li v-if="people.length === 0" class="px-3 py-3 text-xs text-muted" data-testid="quick-assign-empty">Personne ne correspond.</li>

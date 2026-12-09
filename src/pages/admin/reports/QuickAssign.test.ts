@@ -167,6 +167,16 @@ describe('QuickAssign', () => {
     wrapper.unmount()
   })
 
+  it('marks the current assignee with a check — even when that is me', async () => {
+    const mine = make({ assignee_id: 'u-me' })
+    await mine.get('[data-testid="quick-assign"]').trigger('click')
+    const row = document.body.querySelector('[data-testid="quick-assign-u-me"]') as HTMLElement
+    expect(row.textContent).toContain('Moi')
+    expect(row.querySelector('app-icon-stub[name="Check"]')).not.toBeNull()
+    expect(document.body.querySelectorAll('app-icon-stub[name="Check"]')).toHaveLength(1)
+    mine.unmount()
+  })
+
   it('offers to put it back « à assigner » only when someone has it', async () => {
     const free = make()
     await free.get('[data-testid="quick-assign"]').trigger('click')
