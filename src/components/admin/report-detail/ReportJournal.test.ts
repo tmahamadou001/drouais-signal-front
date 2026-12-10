@@ -262,3 +262,25 @@ describe('ReportJournal — l\'auteur et les habitants', () => {
     expect(wrapper.text()).not.toContain('Intervenant extérieur')
   })
 })
+
+describe('ReportJournal — transmissions', () => {
+  it('says who sent it again, to whom, even though the status did not move', () => {
+    const wrapper = mount(ReportJournal, { props: { history: [], events: [
+      { id: 'e1', kind: 'transmitted', createdAt: '2026-12-10T10:00:00Z', actorName: 'Julie Martin', assigneeName: null, serviceName: null, detail: 'Régie (regie@x.fr)' },
+    ] } })
+    expect(wrapper.text()).toContain('Julie Martin a transmis de nouveau à Régie (regie@x.fr)')
+  })
+
+  it('names the agent and the recipient of the first transmission', () => {
+    const wrapper = mount(ReportJournal, { props: { history: [entry({ new_status: 'transmis', comment: 'Transmis à Régie (regie@x.fr)' })] } })
+    expect(wrapper.text()).toContain('Claire Meunier')
+    expect(wrapper.text()).toContain('Transmis à Régie (regie@x.fr)')
+    expect(wrapper.text()).not.toContain('automatique')
+  })
+
+  it('still calls an automatic one automatic, and now says where it went', () => {
+    const wrapper = mount(ReportJournal, { props: { history: [entry({ agent_id: null, agent_name: null, new_status: 'transmis', comment: 'Transmis automatiquement à Régie (regie@x.fr)' })] } })
+    expect(wrapper.text()).toContain('Transmission automatique')
+    expect(wrapper.text()).toContain('regie@x.fr')
+  })
+})

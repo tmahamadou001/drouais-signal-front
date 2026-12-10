@@ -24,6 +24,7 @@ import { useApi } from '@/composables/useApi'
 import type { TenantCategory } from '@/types/tenant'
 import AppIcon from '@/components/AppIcon.vue'
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import AbuseSettingsPanel from '@/components/admin/settings/AbuseSettingsPanel.vue'
 import AppSkeleton from '@/components/ui/AppSkeleton.vue'
 import { categoryGlyph } from '@/lib/categories'
 
@@ -31,7 +32,7 @@ const tenantStore = useTenantStore()
 const authStore = useAuthStore()
 const { apiFetch } = useApi()
 
-type Tab = 'categories' | 'identity' | 'features'
+type Tab = 'categories' | 'identity' | 'features' | 'abuse'
 
 const activeTab = ref<Tab>('categories')
 
@@ -39,6 +40,7 @@ const TABS: { key: Tab; label: string; icon: string }[] = [
   { key: 'categories', label: 'Catégories',      icon: 'Tag' },
   { key: 'identity',   label: 'Identité',        icon: 'Palette' },
   { key: 'features',   label: 'Fonctionnalités', icon: 'Sliders' },
+  { key: 'abuse',      label: 'Envois abusifs',  icon: 'ShieldAlert' },
 ]
 
 const saving = ref(false)
@@ -289,7 +291,9 @@ watch(activeTab, () => { openSlug.value = null })
           Dernière modification le {{ formatDate(lastChange) }}
         </div>
 
+        <!-- « Envois abusifs » enregistre lui-même : deux boutons pour un champ feraient hésiter. -->
         <button
+          v-if="activeTab !== 'abuse'"
           class="flex h-[38px] flex-none items-center rounded-[10px] border border-line bg-white px-3.5 text-[13px] font-semibold text-ink transition-colors hover:bg-canvas"
           @click="resetFromStore"
         >
@@ -297,6 +301,7 @@ watch(activeTab, () => { openSlug.value = null })
         </button>
 
         <button
+          v-if="activeTab !== 'abuse'"
           class="flex h-[38px] flex-none items-center gap-2 rounded-[10px] bg-brand-700 px-3.5 transition-colors hover:bg-brand-800 disabled:opacity-50"
           :disabled="saving"
           @click="save"
@@ -647,6 +652,8 @@ watch(activeTab, () => { openSlug.value = null })
             </div>
           </div>
         </template>
+
+        <AbuseSettingsPanel v-else-if="activeTab === 'abuse'" />
 
         <!-- ─── Fonctionnalités ───────────────────────────────────────────── -->
         <template v-else>

@@ -58,6 +58,7 @@ import JournalSkeleton from '@/components/admin/report-detail/JournalSkeleton.vu
 import ReportConversation from '@/components/admin/report-detail/ReportConversation.vue'
 import ReportComposer from '@/components/admin/report-detail/ReportComposer.vue'
 import NoCitizenNote from '@/components/admin/report-detail/NoCitizenNote.vue'
+import AuthorBlock from '@/components/admin/report-detail/AuthorBlock.vue'
 import ReportActions from '@/components/admin/report-detail/ReportActions.vue'
 import { isClosed } from '@/lib/reportStatus'
 import ReportAssignment from '@/components/admin/report-detail/ReportAssignment.vue'
@@ -497,19 +498,26 @@ watch([view, thread], async ([nextView, nextThread]) => {
             <!-- Une seule zone de défilement, et elle n'a qu'une liste à la
                  fois : c'est tout le propos du cloisonnement. -->
             <div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-[22px] py-5">
-              <ReportOverview
-                v-if="view === 'overview'"
-                :report="report"
-                :history="history"
-                :category-label="getCategoryLabel(report.category)"
-                :sla-hours="slaHours"
-                :deadline="deadline"
-                :overdue="overdue"
-                :overdue-days="overdueDays"
-                :contact="contact"
-                :unreachable="citizenUnreachable"
-                @zoom="lightboxUrl = $event"
-              />
+              <template v-if="view === 'overview'">
+                <ReportOverview
+                  :report="report"
+                  :history="history"
+                  :category-label="getCategoryLabel(report.category)"
+                  :sla-hours="slaHours"
+                  :deadline="deadline"
+                  :overdue="overdue"
+                  :overdue-days="overdueDays"
+                  :contact="contact"
+                  :unreachable="citizenUnreachable"
+                  @zoom="lightboxUrl = $event"
+                />
+                <AuthorBlock
+                  v-if="isAdmin"
+                  :report-id="report.id"
+                  :author="team?.author"
+                  @changed="report && loadDetail(report.id, { reset: false })"
+                />
+              </template>
 
               <!-- Deux fils, deux publics : l'habitant, et l'équipe. -->
               <div v-else-if="view === 'messages'" class="flex min-h-0 flex-1 flex-col gap-3">

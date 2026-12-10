@@ -79,6 +79,8 @@ export const AUDIT_ACTIONS: Record<string, AuditActionInfo> = {
   'report.retracted':          { label: 'Signalement dépublié',   icon: 'EyeOff',     classes: TONE.removed },
   'report.restored':           { label: 'Signalement republié',   icon: 'Eye',        classes: TONE.created },
   'report.photo_removed':      { label: 'Photo retirée',          icon: 'ImageOff',   classes: TONE.removed },
+  'author.blocked':            { label: 'Auteur bloqué',          icon: 'UserX',      classes: TONE.removed },
+  'author.unblocked':          { label: 'Auteur débloqué',        icon: 'UserCheck',  classes: TONE.created },
   'tenant_config.updated':     { label: 'Config modifiée',        icon: 'Sliders',    classes: TONE.changed },
   'tenant_categories.updated': { label: 'Catégories modifiées',   icon: 'Tag',        classes: TONE.people },
 }

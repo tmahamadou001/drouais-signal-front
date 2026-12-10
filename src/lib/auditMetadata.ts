@@ -47,6 +47,7 @@ const LABELS: Record<string, string> = {
   // Écrit seulement quand c'en est un : un retour en arrière se distingue mal
   // d'une marche avant dans une suite de changements de statut.
   rollback:            'Retour en arrière',
+  daily_report_limit:  'Signalements par jour',
   service_name:        'Service',
   service_emails:      'Destinataires',
   // Lancement d'une commune : ce que la bascule a réellement produit.

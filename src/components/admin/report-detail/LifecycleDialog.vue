@@ -1,16 +1,16 @@
 <script setup lang="ts">
 /**
- * Un seul dialogue pour les quatre gestes qui demandent une précision : annuler,
- * classer indésirable, rouvrir, prévoir une intervention.
+ * Un seul dialogue pour les gestes qui demandent une précision : annuler, classer indésirable,
+ * rouvrir, prévoir une intervention, bloquer un auteur.
  *
- * Le motif est obligatoire pour les trois premiers — l'habitant le lira (annulation,
+ * Le motif est obligatoire, sauf pour une date — l'habitant le lira (annulation,
  * réouverture) et l'audit le conservera. Le dialogue n'agit pas : il rend la saisie
  * et laisse l'appelant faire l'appel, pour que l'erreur reste affichée au bon endroit.
  */
 import { computed, ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 
-export type LifecycleMode = 'annule' | 'indesirable' | 'reopen' | 'plan'
+export type LifecycleMode = 'annule' | 'indesirable' | 'reopen' | 'plan' | 'block'
 
 const props = defineProps<{
   open: boolean
@@ -53,6 +53,11 @@ const COPY: Record<LifecycleMode, { title: string; hint: string; cta: string; ic
     title: 'Rouvrir ce signalement',
     hint: 'L’habitant est prévenu que son signalement est de nouveau à l’étude.',
     cta: 'Rouvrir', icon: 'RotateCcw', label: 'Motif de la réouverture',
+  },
+  block: {
+    title: 'Bloquer l’auteur',
+    hint: 'Cette personne ne pourra plus envoyer de signalement à votre commune. Ses signalements actuels ne changent pas.',
+    cta: 'Bloquer l’auteur', icon: 'UserX', label: 'Motif (conservé dans l’audit, jamais montré à l’habitant)',
   },
   plan: {
     title: 'Prévoir l’intervention',

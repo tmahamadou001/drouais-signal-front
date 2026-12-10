@@ -45,7 +45,7 @@ const entries = computed<Row[]>(() =>
 )
 
 /** Ce que dit un geste d'organisation, à la voix de l'historique. */
-const TEAM_ICONS: Record<string, string> = { auto_routed: 'Route', planned: 'CalendarClock', unplanned: 'CalendarX', reopened: 'RotateCcw', merged: 'GitMerge', merged_into: 'GitMerge', category_changed: 'Tag' }
+const TEAM_ICONS: Record<string, string> = { auto_routed: 'Route', planned: 'CalendarClock', unplanned: 'CalendarX', reopened: 'RotateCcw', merged: 'GitMerge', merged_into: 'GitMerge', category_changed: 'Tag', transmitted: 'Send' }
 const teamIcon = (kind: string) => TEAM_ICONS[kind] ?? 'UserCheck'
 
 function formatDay(value?: string | null): string {
@@ -75,6 +75,8 @@ function teamLabel(event: TeamEvent): string {
       return `${who} a fusionné ce signalement dans ${event.detail ?? 'un autre'}`
     case 'category_changed':
       return `${who} a corrigé la catégorie (${event.detail ?? ''})`
+    case 'transmitted':
+      return `${who} a transmis de nouveau à ${event.detail ?? 'un intervenant extérieur'}`
     case 'reopened':
       return `${who} a rouvert le signalement${event.note ? ` — ${event.note}` : ''}`
   }

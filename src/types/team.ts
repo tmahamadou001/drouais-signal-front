@@ -46,7 +46,7 @@ export interface ActivityItem {
 
 export interface TeamEvent {
   id: string
-  kind: 'auto_routed' | 'assigned' | 'unassigned' | 'service_changed' | 'planned' | 'unplanned' | 'reopened' | 'merged' | 'merged_into' | 'category_changed'
+  kind: 'auto_routed' | 'assigned' | 'unassigned' | 'service_changed' | 'planned' | 'unplanned' | 'reopened' | 'merged' | 'merged_into' | 'category_changed' | 'transmitted'
   createdAt: string
   actorName: string | null
   assigneeName: string | null
@@ -55,7 +55,7 @@ export interface TeamEvent {
   plannedFor?: string | null
   /** `reopened` : le motif ; `planned` : la précision. */
   note?: string | null
-  /** `merged` / `merged_into` : la référence de l'autre signalement ; `category_changed` : « ancienne → nouvelle ». */
+  /** `merged` / `merged_into` : la référence de l'autre signalement ; `category_changed` : « ancienne → nouvelle » ; `transmitted` : à qui. */
   detail?: string | null
 }
 
@@ -93,6 +93,21 @@ export interface TeamView {
   votes?: { toujours_la: number; plus_la: number; suivre: number; merci: number }
   /** Chez qui il a été transmis hors de la mairie, la plus récente d'abord. */
   handoffs?: ExternalHandoff[]
+  /** Peut-on bloquer l'auteur, et l'est-il déjà. `null` : le serveur n'a pas su le dire. */
+  author?: { blockable: boolean; blocked: boolean } | null
+}
+
+export interface BlockedAuthor {
+  id: string
+  reason: string
+  createdAt: string
+  blockedBy: string | null
+  report: { id: string; reference: string | null; title: string } | null
+}
+
+export interface AbuseSettings {
+  dailyLimit: number
+  blocked: BlockedAuthor[]
 }
 
 export interface Counters {

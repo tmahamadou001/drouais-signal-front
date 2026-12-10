@@ -38,6 +38,8 @@ const SERVER_ACTIONS = [
   'report.retracted',
   'report.restored',
   'report.photo_removed',
+  'author.blocked',
+  'author.unblocked',
   'tenant_config.updated',
   'tenant_categories.updated',
 ]
