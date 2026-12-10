@@ -11,24 +11,10 @@
  * Il disparaît sous 1024 px — sur un portable de mairie, la moitié de l'écran
  * ne peut pas servir à une phrase d'accueil.
  */
-import { computed } from 'vue'
-import { useTenantStore } from '@/stores/tenant'
 import { isPlatformHost } from '@/lib/platform'
 import BrandLogoDraw from '@/components/BrandLogoDraw.vue'
 
-const tenant = useTenantStore()
 const platform = isPlatformHost()
-
-/**
- * Le seul chiffre que cet écran peut montrer honnêtement.
- *
- * La maquette en affiche trois — signalements suivis, délai moyen, catégories
- * actives. Les deux premiers viennent d'API réservées aux comptes connectés, et
- * personne ne l'est ici. Les inventer donnerait un écran qui ment dès la porte
- * d'entrée ; les publier demanderait d'exposer les chiffres d'une commune sans
- * authentification, ce qui n'est pas une décision d'affichage.
- */
-const activeCategoryCount = computed(() => tenant.activeCategories.length)
 </script>
 
 <template>
@@ -46,7 +32,7 @@ const activeCategoryCount = computed(() => tenant.activeCategories.length)
            dispose d'assez de place et d'assez de calme pour s'écrire. -->
       <BrandLogoDraw :height="28" tone="white" />
 
-      <div class="mt-auto flex flex-col gap-[18px]">
+      <div class="my-auto flex flex-col gap-[18px]">
         <h2 class="text-[34px] font-bold leading-[1.2] tracking-[-0.02em] text-white xl:text-[40px]">
           <template v-if="platform">Vigie<br>espace Plateforme</template>
           <template v-else>Espace<br>des services techniques</template>
@@ -56,18 +42,6 @@ const activeCategoryCount = computed(() => tenant.activeCategories.length)
             ? 'Collectivités, prospects, modération et journaux d’audit. Accès réservé.'
             : 'Les signalements des habitants arrivent ici. Vous les qualifiez, les affectez et suivez leur résolution.' }}
         </p>
-      </div>
-
-      <div class="mt-auto flex flex-col gap-3.5">
-        <div class="h-px bg-white/[0.12]" />
-        <div v-if="activeCategoryCount > 0" class="flex flex-col gap-1">
-          <div class="text-[22px] font-bold leading-none tabular-nums text-white">
-            {{ activeCategoryCount }}
-          </div>
-          <div class="whitespace-nowrap text-xs font-medium leading-none text-brand-500">
-            catégories traitées à {{ tenant.config?.city_name || tenant.name }}
-          </div>
-        </div>
       </div>
     </aside>
 
