@@ -29,6 +29,15 @@ describe('ReportsFilterBar', () => {
     expect(w.emitted('update:status')![0]).toEqual(['indesirable'])
   })
 
+  // La barre des statuts défile, donc elle coupe ce qui en dépasse : posé dedans, le menu s'ouvrait sans se voir.
+  it('renders the « Clos » menu outside the scrolling status row, which would clip it', async () => {
+    const w = bar()
+    await w.find('[data-testid="status-closed"]').trigger('click')
+    const menu = w.find('[data-testid="closed-menu"]')
+    expect(menu.text()).toContain('Annulé')
+    expect(menu.element.closest('.overflow-x-auto')).toBeNull()
+  })
+
   it('names the closing status on the « Clos » tab once chosen', () => {
     expect(bar({ status: 'annule' }).find('[data-testid="status-closed"]').text()).toContain('Annulé')
   })

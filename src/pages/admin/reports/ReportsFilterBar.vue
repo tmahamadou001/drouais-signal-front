@@ -61,8 +61,22 @@ function fitFilters() {
   const rect = filtersAnchor.value?.getBoundingClientRect()
   if (rect) filtersMaxHeight.value = Math.max(200, window.innerHeight - rect.bottom - 24)
 }
+/**
+ * Le menu « Clos » est posé **hors** de la barre des statuts : elle défile (`overflow-x-auto`), donc elle coupe tout
+ * ce qui en dépasse — dedans, le menu s'ouvrait sans jamais se voir.
+ */
+const CLOSED_MENU_WIDTH = 200
+const statusRow = ref<HTMLElement | null>(null)
+const closedButton = ref<HTMLElement | null>(null)
+const closedLeft = ref(0)
+function placeClosed() {
+  const row = statusRow.value?.getBoundingClientRect()
+  const button = closedButton.value?.getBoundingClientRect()
+  if (row && button) closedLeft.value = Math.max(0, Math.min(button.left - row.left, row.width - CLOSED_MENU_WIDTH))
+}
 const toggle = (menu: Exclude<Menu, null>) => {
   open.value = open.value === menu ? null : menu
+  if (open.value === 'closed') placeClosed()
   if (open.value === 'filters') nextTick(fitFilters)
 }
 onMounted(() => window.addEventListener('resize', fitFilters))
@@ -115,35 +129,35 @@ const quick = (active: boolean) =>
   <div ref="root" class="flex flex-col gap-2.5 px-4 py-3" data-testid="filter-bar">
     <div class="flex flex-wrap items-center gap-2">
       <!-- 1. Le statut : défilable sur un petit écran plutôt que de passer à la ligne -->
-      <div class="flex max-w-full flex-none items-center overflow-x-auto rounded-[10px] bg-status-pending-bg p-[3px]" role="tablist" aria-label="Statut">
-        <button
-          v-for="item in MAIN_TABS" :key="item.value || 'all'" role="tab" :aria-selected="status === item.value"
-          class="flex h-8 flex-none items-center rounded-lg px-3.5 text-[13px] font-semibold leading-none transition-colors"
-          :class="tab(status === item.value)" :data-testid="`status-${item.value || 'all'}`"
-          @click="emit('update:status', item.value)"
-        >
-          {{ item.label }}
-        </button>
-
-        <div class="relative flex-none">
+      <div ref="statusRow" class="relative max-w-full flex-none">
+        <div class="flex max-w-full flex-none items-center overflow-x-auto rounded-[10px] bg-status-pending-bg p-[3px]" role="tablist" aria-label="Statut">
           <button
-            class="flex h-8 items-center gap-1 rounded-lg px-3 text-[13px] font-semibold leading-none transition-colors"
+            v-for="item in MAIN_TABS" :key="item.value || 'all'" role="tab" :aria-selected="status === item.value"
+            class="flex h-8 flex-none items-center rounded-lg px-3.5 text-[13px] font-semibold leading-none transition-colors"
+            :class="tab(status === item.value)" :data-testid="`status-${item.value || 'all'}`"
+            @click="emit('update:status', item.value)"
+          >
+            {{ item.label }}
+          </button>
+
+          <button
+            ref="closedButton" class="flex h-8 flex-none items-center gap-1 rounded-lg px-3 text-[13px] font-semibold leading-none transition-colors"
             :class="tab(closedActive)" aria-haspopup="listbox" :aria-expanded="open === 'closed'" data-testid="status-closed"
             @click="toggle('closed')"
           >
             {{ closedActive && status ? STATUS_PILLS[status].label : 'Clos' }}
             <AppIcon name="ChevronDown" :size="13" :stroke-width="2" />
           </button>
-          <div v-if="open === 'closed'" class="absolute left-0 top-full z-20 mt-1.5 flex w-[200px] flex-col rounded-xl border border-line bg-white py-1 shadow-ds-lg" role="listbox">
-            <button
-              v-for="closing in CLOSING_STATUSES" :key="closing" role="option" :aria-selected="status === closing"
-              class="flex items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium text-ink hover:bg-canvas"
-              :data-testid="`status-${closing}`" @click="emit('update:status', closing); open = null"
-            >
-              <AppIcon :name="STATUS_PILLS[closing].icon" :size="14" :stroke-width="1.75" class="text-muted" />
-              {{ STATUS_PILLS[closing].label }}
-            </button>
-          </div>
+        </div>
+        <div v-if="open === 'closed'" class="absolute top-full z-20 mt-1.5 flex flex-col rounded-xl border border-line bg-white py-1 shadow-ds-lg" :style="{ left: `${closedLeft}px`, width: `${CLOSED_MENU_WIDTH}px` }" role="listbox" data-testid="closed-menu">
+          <button
+            v-for="closing in CLOSING_STATUSES" :key="closing" role="option" :aria-selected="status === closing"
+            class="flex items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium text-ink hover:bg-canvas"
+            :data-testid="`status-${closing}`" @click="emit('update:status', closing); open = null"
+          >
+            <AppIcon :name="STATUS_PILLS[closing].icon" :size="14" :stroke-width="1.75" class="text-muted" />
+            {{ STATUS_PILLS[closing].label }}
+          </button>
         </div>
       </div>
 
