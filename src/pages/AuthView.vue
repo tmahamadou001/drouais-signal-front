@@ -170,7 +170,7 @@ async function handleSubmit() {
     </div>
 
     <div class="flex items-center gap-3.5 whitespace-nowrap text-xs font-medium leading-none text-faint">
-      <span>OnSignale — Signalement urbain citoyen</span>
+      <span>OnSignale — Plateforme de signalement</span>
       <span class="text-brand-100">·</span>
       <!-- Des liens absolus : ces pages ne sont plus des routes de
            l'application, mais des documents du site, servis sur l'apex. Un
