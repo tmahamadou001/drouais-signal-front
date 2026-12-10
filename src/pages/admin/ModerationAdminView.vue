@@ -21,6 +21,7 @@ import AppModal from '@/components/AppModal.vue'
 import AppSkeleton from '@/components/ui/AppSkeleton.vue'
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import ListPager from '@/components/ui/ListPager.vue'
+import ModerationFilters, { NO_FILTERS, type ModerationFilter } from '@/components/admin/moderation/ModerationFilters.vue'
 import ModerationCard from '@/components/admin/moderation/ModerationCard.vue'
 import {
   MODERATION_COPY,
@@ -37,6 +38,9 @@ const PAGE_SIZE = 15
 const items = ref<ModerationItem[]>([])
 const page = ref(1)
 const total = ref(0)
+const communes = ref<{ slug: string; name: string }[]>([])
+const filters = ref<ModerationFilter>({ ...NO_FILTERS })
+const filtered = computed(() => Object.values(filters.value).some(Boolean))
 const list = ref<HTMLElement | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
@@ -52,11 +56,19 @@ const zoomed = ref<ModerationItem | null>(null)
 const copy = computed(() => (pending.value ? MODERATION_COPY[pending.value.action] : null))
 const ready = computed(() => reasonAccepted(reason.value))
 
+/** Deux filtres changés vite : seule la dernière lecture a le droit de s'afficher. */
+let latest = 0
+
 const load = async () => {
+  const turn = ++latest
   loading.value = true
   error.value = null
   try {
-    const response = await apiFetch(`/api/moderation/reports?page=${page.value}&limit=${PAGE_SIZE}`)
+    const params = new URLSearchParams({ page: String(page.value), limit: String(PAGE_SIZE) })
+    for (const [key, value] of Object.entries(filters.value)) if (value) params.set(key, value)
+    const response = await apiFetch(`/api/moderation/reports?${params}`)
+    if (turn !== latest) return
+    communes.value = Array.isArray(response?.communes) ? response.communes : []
     items.value = Array.isArray(response?.data) ? response.data : []
     total.value = response?.pagination?.total ?? items.value.length
 
@@ -67,10 +79,19 @@ const load = async () => {
       await load()
     }
   } catch (err: any) {
+    if (turn !== latest) return
+    // Garder l'ancienne liste la ferait passer pour le résultat du filtre affiché.
+    items.value = []
+    total.value = 0
     error.value = err.message ?? 'Chargement impossible'
   } finally {
-    loading.value = false
+    if (turn === latest) loading.value = false
   }
+}
+
+const filterBy = (next: ModerationFilter) => {
+  filters.value = next
+  void goTo(1)
 }
 
 const goTo = async (next: number) => {
@@ -120,6 +141,8 @@ onMounted(load)
         Chaque geste est enregistré avec son motif.
       </p>
 
+      <ModerationFilters :model-value="filters" :communes="communes" @update:model-value="filterBy" />
+
       <div
         v-if="error"
         class="flex-none rounded-[14px] border border-[#F3C9C9] bg-status-danger-bg px-[18px] py-4 text-sm text-status-danger"
@@ -132,12 +155,13 @@ onMounted(load)
       </div>
 
       <div
-        v-else-if="items.length === 0"
+        v-else-if="items.length === 0 && !error"
         class="flex flex-col items-center gap-2 rounded-[14px] border border-line bg-white px-6 py-12 text-center"
       >
         <AppIcon name="ShieldCheck" :size="22" :stroke-width="1.6" class="text-neutral-400" />
-        <p class="text-sm font-semibold text-ink">Rien à modérer</p>
-        <p class="max-w-md text-[13px] leading-[1.5] text-muted">
+        <p class="text-sm font-semibold text-ink">{{ filtered ? 'Aucun signalement ne correspond' : 'Rien à modérer' }}</p>
+        <p v-if="filtered" class="text-[13px] leading-[1.5] text-muted">Changez de commune ou élargissez la période.</p>
+        <p v-else class="max-w-md text-[13px] leading-[1.5] text-muted">
           Aucune commune n’est ouverte au public pour le moment, ou aucune n’a encore reçu de
           signalement.
         </p>

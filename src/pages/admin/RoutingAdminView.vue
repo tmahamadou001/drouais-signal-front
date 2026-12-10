@@ -18,6 +18,7 @@ import { useRouting } from '@/composables/useRouting'
 import { useServices } from '@/composables/useServices'
 import { useTeamDirectory } from '@/composables/useTeamDirectory'
 import { memberLabel } from '@/lib/members'
+import EmailChips from '@/components/admin/EmailChips.vue'
 import { useTenantCategories } from '@/composables/useTenantCategories'
 
 const routing = useRouting()
@@ -94,7 +95,7 @@ async function change(category: string, field: 'assigneeId' | 'serviceId', value
                 </select>
               </td>
               <td class="px-4 py-3 text-xs text-muted">
-                <template v-if="getServiceEmails(category.slug).length > 0">{{ getServiceEmails(category.slug).join(', ') }}</template>
+                <EmailChips v-if="getServiceEmails(category.slug).length > 0" :emails="getServiceEmails(category.slug)" />
                 <template v-else>—</template>
               </td>
             </tr>

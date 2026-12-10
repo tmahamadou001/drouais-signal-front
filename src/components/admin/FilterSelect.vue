@@ -26,6 +26,8 @@ const props = defineProps<{
   icon: string
   /** Largeur du menu déroulant. Défaut : celle du bouton. */
   menuWidth?: string
+  /** Le bord du bouton où le menu s'accroche : `left` quand le bouton ouvre la ligne. */
+  align?: 'left' | 'right'
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | number] }>()
@@ -63,7 +65,8 @@ function select(value: string | number) {
 
     <div
       v-if="open"
-      class="absolute right-0 top-[42px] z-30 max-h-72 overflow-y-auto rounded-[10px] border border-line bg-white py-1 shadow-lg"
+      class="absolute top-[42px] z-30 max-h-72 overflow-y-auto rounded-[10px] border border-line bg-white py-1 shadow-lg"
+      :class="align === 'left' ? 'left-0' : 'right-0'"
       :style="{ minWidth: menuWidth ?? '100%' }"
     >
       <button
