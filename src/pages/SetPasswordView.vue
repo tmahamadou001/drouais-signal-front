@@ -21,26 +21,21 @@ const passwordConfirm = ref('')
 const showPassword = ref(false)
 const submitting = ref(false)
 const formError = ref<string | null>(null)
-/** Un compte super-administrateur : un lien reçu par e-mail ne suffit pas à changer son mot de passe. */
+// A super admin also needs their code: an e-mailed link is not enough.
 const needsCode = ref(false)
 
 const INVALID_LINK =
   'Lien invalide ou expiré. Contactez votre administrateur pour recevoir un nouvel email d\'invitation.'
 
-/**
- * Deux formes de lien, et c'est volontaire.
- *
- * **La nôtre** — `/set-password?token=…&type=invite` — est celle que nos
- * e-mails portent désormais : l'adresse est sur le sous-domaine de la commune,
- * le nom de notre fournisseur d'authentification n'y apparaît pas, et c'est
- * l'API qui échange le jeton contre une session.
- *
- * **Celle de Supabase** — `#access_token=…&type=invite` — est ce que produisait
- * sa redirection. Elle est conservée parce que des liens émis avant ce
- * changement sont encore valables dans des boîtes mail, et qu'un agent qui
- * clique sur l'e-mail d'hier ne doit pas tomber sur une erreur. À retirer
- * lorsque le dernier aura expiré.
- */
+const SESSION_KEY = 'set-password-session'
+
+function openForm(token: string) {
+  accessToken.value = token
+  sessionStorage.setItem(SESSION_KEY, token)
+  status.value = 'form'
+}
+
+// Two link formats: ours (`?token=…`), and the older Supabase one (`#access_token=…`) still in some mailboxes.
 onMounted(async () => {
   const query = new URLSearchParams(window.location.search)
   const hash = new URLSearchParams(window.location.hash.slice(1))
@@ -50,9 +45,7 @@ onMounted(async () => {
   const legacyToken = hash.get('access_token')
   const legacyType = hash.get('type')
 
-  // L'URL est nettoyée tout de suite : ni le jeton ni sa nature n'ont à rester
-  // dans la barre d'adresse, dans l'historique du navigateur, ou dans le
-  // `Referer` de la première requête que fera la page.
+  // Keep the token out of the address bar, the history and the `Referer` header.
   history.replaceState(null, '', window.location.pathname)
 
   if (linkToken && ['invite', 'recovery'].includes(linkType ?? '')) {
@@ -66,8 +59,7 @@ onMounted(async () => {
       if (!response.ok) throw new Error()
 
       const data = await response.json()
-      accessToken.value = data.access_token
-      status.value = 'form'
+      openForm(data.access_token)
     } catch {
       errorMessage.value = INVALID_LINK
       status.value = 'error'
@@ -76,8 +68,13 @@ onMounted(async () => {
   }
 
   if (legacyToken && ['invite', 'recovery'].includes(legacyType ?? '')) {
-    accessToken.value = legacyToken
-    status.value = 'form'
+    openForm(legacyToken)
+    return
+  }
+
+  const keptToken = sessionStorage.getItem(SESSION_KEY)
+  if (keptToken) {
+    openForm(keptToken)
     return
   }
 
@@ -122,20 +119,12 @@ async function submit() {
         needsCode.value = true
         return
       }
+      if (data.error === 'link_required' || response.status === 401) sessionStorage.removeItem(SESSION_KEY)
       throw new Error(data.message ?? 'Une erreur est survenue.')
     }
 
-    /**
-     * Révoque la session d'invitation — l'utilisateur doit se reconnecter.
-     *
-     * Par l'API (`POST /api/auth/logout`), comme toute déconnexion : le
-     * `signOut` du SDK appelait `/auth/v1/logout` chez Supabase depuis le
-     * navigateur, et le serveur n'en savait rien — donc pas de trace, et pas
-     * de révocation *globale* du jeton de rafraîchissement.
-     *
-     * `redirect: false` : cet écran affiche d'abord sa confirmation, puis
-     * emmène lui-même vers la connexion.
-     */
+    // The server has revoked the link's session: the user signs in again with the new password.
+    sessionStorage.removeItem(SESSION_KEY)
     await authStore.signOut({ redirect: false })
 
     status.value = 'success'
@@ -152,12 +141,12 @@ async function submit() {
   <div class="min-h-screen bg-neutral-50 flex items-center justify-center p-4">
     <div class="w-full max-w-sm">
 
-      <!-- Chargement -->
+      <!-- Loading -->
       <div v-if="status === 'loading'" class="text-center">
         <div class="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
       </div>
 
-      <!-- Erreur lien invalide -->
+      <!-- Invalid link -->
       <div v-else-if="status === 'error'" class="text-center space-y-4">
         <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto">
           <AppIcon name="TriangleAlert" :size="32" class="text-red-600" />
@@ -169,7 +158,7 @@ async function submit() {
         </router-link>
       </div>
 
-      <!-- Succès -->
+      <!-- Success -->
       <div v-else-if="status === 'success'" class="text-center space-y-4">
         <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
           <AppIcon name="Check" :size="32" class="text-green-600" />
@@ -184,7 +173,7 @@ async function submit() {
         </router-link>
       </div>
 
-      <!-- Formulaire -->
+      <!-- Form -->
       <div v-else class="bg-white border border-neutral-200 rounded-2xl p-8 shadow-sm space-y-6">
         <div class="text-center">
           <div class="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center mx-auto mb-4">
