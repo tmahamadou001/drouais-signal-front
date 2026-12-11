@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { RealtimeNotification } from '@/types/realtime'
 import AppIcon from '@/components/AppIcon.vue'
 
-defineProps<{
+const props = defineProps<{
   notifications: readonly RealtimeNotification[]
 }>()
 
@@ -10,6 +11,11 @@ defineEmits<{
   dismiss: [id: string]
   click: [reportId: string]
 }>()
+
+/** Un collègue qui traite cent signalements ne doit pas couvrir l'écran de cartes. */
+const MAX_VISIBLE = 3
+const visible = computed(() => props.notifications.slice(0, MAX_VISIBLE))
+const hidden = computed(() => props.notifications.length - visible.value.length)
 
 /**
  * Le dessin et la teinte d'une notification.
@@ -39,7 +45,7 @@ function timeAgo(date: Date): string {
   <div class="font-ui pointer-events-none fixed right-4 top-4 z-[60] flex w-full max-w-sm flex-col gap-2">
     <TransitionGroup name="toast">
       <div
-        v-for="notif in notifications"
+        v-for="notif in visible"
         :key="notif.id"
         class="pointer-events-auto cursor-pointer rounded-[14px] border border-line bg-white p-3.5 shadow-ds-lg transition-shadow hover:shadow-xl"
         @click="$emit('click', notif.reportId)"
@@ -74,6 +80,12 @@ function timeAgo(date: Date): string {
         </div>
       </div>
     </TransitionGroup>
+    <p
+      v-if="hidden > 0" data-testid="toast-more"
+      class="self-end rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold leading-none text-muted shadow-ds-lg"
+    >
+      + {{ hidden }} autre{{ hidden > 1 ? 's' : '' }}
+    </p>
   </div>
 </template>
 

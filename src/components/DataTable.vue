@@ -130,7 +130,10 @@ const allSelected = computed(
 )
 
 function toggleAll() {
-  emit('update:selected', allSelected.value ? [] : props.rows.map((row) => row[props.rowKey]))
+  // La case ne parle que de la page : ce qui est coché ailleurs reste coché.
+  const page = props.rows.map((row) => row[props.rowKey] as string)
+  const elsewhere = props.selected.filter((id) => !page.includes(id))
+  emit('update:selected', allSelected.value ? elsewhere : [...elsewhere, ...page])
 }
 
 function toggleOne(id: string) {
@@ -192,7 +195,7 @@ const rangeLabel = computed(() => {
             v-if="selectable"
             class="flex h-4 w-4 items-center justify-center rounded-[5px] border-[1.5px] transition-colors"
             :class="allSelected ? 'border-brand-700 bg-brand-700' : 'border-[#C4C8D0] bg-white'"
-            :aria-label="allSelected ? 'Tout désélectionner' : 'Tout sélectionner'"
+            :aria-label="allSelected ? 'Désélectionner la page' : 'Sélectionner la page'"
             @click="toggleAll"
           >
             <AppIcon v-if="allSelected" name="Check" :size="12" :stroke-width="3" class="text-white" />
@@ -233,6 +236,9 @@ const rangeLabel = computed(() => {
             Désélectionner
           </button>
         </div>
+
+        <!-- Ce que la sélection couvre au-delà de la page -->
+        <slot v-if="selectable && selected.length > 0" name="selection" />
 
         <!-- Lignes -->
         <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">

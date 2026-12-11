@@ -18,9 +18,10 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import FiltersPanel from './FiltersPanel.vue'
-import ActiveFilterChips, { type ActiveChip } from './ActiveFilterChips.vue'
+import ActiveFilterChips from './ActiveFilterChips.vue'
+import { activeChips } from './filterChips'
 import { useDismiss } from '@/composables/useDismiss'
-import { PERIODS, SORTS } from '@/composables/useReportsList'
+import { SORTS } from '@/composables/useReportsList'
 import { STATUS_ORDER, CLOSING_STATUSES, STATUS_PILLS } from '@/lib/reportStatus'
 import type { ReportStatus } from '@/types'
 
@@ -95,20 +96,8 @@ const panelCount = computed(() =>
 
 const sortLabel = computed(() => SORTS.find((s) => s.value === props.sort)?.label ?? 'Plus récents')
 
-const SOURCE_LABELS = { citizen: 'Habitants', agent: 'Saisis par la mairie' } as const
-const REPLY_LABELS: Record<string, string> = { received: 'Réponse reçue', waiting: 'Précision demandée' }
-
-/** Les filtres en vigueur, hors statut (déjà lisible dans les onglets). */
-const chips = computed<ActiveChip[]>(() => {
-  const list: ActiveChip[] = []
-  if (props.category) list.push({ key: 'category', label: props.categories.find((c) => c.slug === props.category)?.label ?? props.category })
-  if (props.days > 0) list.push({ key: 'days', label: PERIODS.find((p) => p.days === props.days)?.label ?? `${props.days} j` })
-  if (props.source) list.push({ key: 'source', label: SOURCE_LABELS[props.source] })
-  if (props.reply) list.push({ key: 'reply', label: REPLY_LABELS[props.reply] ?? props.reply })
-  if (props.overdueOnly) list.push({ key: 'overdue', label: 'En retard' })
-  if (props.status) list.push({ key: 'status', label: STATUS_PILLS[props.status].label })
-  return list
-})
+/** Les filtres en vigueur, hors recherche. */
+const chips = computed(() => activeChips(props))
 
 function removeChip(key: string) {
   if (key === 'category') emit('update:category', '')

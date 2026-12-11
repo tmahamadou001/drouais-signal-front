@@ -40,6 +40,10 @@ import CreateReportDialog from '@/components/admin/report-create/CreateReportDia
 import ReportsStatsCards from '@/pages/admin/reports/ReportsStatsCards.vue'
 import ReportsFilterBar from '@/pages/admin/reports/ReportsFilterBar.vue'
 import ReportsBulkBar from '@/pages/admin/reports/ReportsBulkBar.vue'
+import SelectionBanner from '@/pages/admin/reports/SelectionBanner.vue'
+import { activeChips } from '@/pages/admin/reports/filterChips'
+import { useReportSelection } from '@/composables/useReportSelection'
+import { useToast } from '@/composables/useToast'
 import ReportTitleCell from '@/pages/admin/reports/ReportTitleCell.vue'
 import ReportRowActions from '@/pages/admin/reports/ReportRowActions.vue'
 import LifecycleDialog from '@/components/admin/report-detail/LifecycleDialog.vue'
@@ -53,6 +57,7 @@ import { useTeamDirectory } from '@/composables/useTeamDirectory'
 import { useCounters } from '@/composables/useCounters'
 
 const { apiFetch } = useApi()
+const toast = useToast()
 const { categories: tenantCategories, getCategoryLabel, getServiceEmails, isOverdue } = useTenantCategories()
 const { unreadByReport, loadUnread, noteReply, markRead } = useUnreadComments()
 const { setReportCount, setAvgAckHours } = useAdminOverview()
@@ -91,9 +96,21 @@ const actions = useReportActions({ refresh: refreshAll, invalidate: invalidateAl
 
 /** La saisie manuelle : appel téléphonique, accueil, constat de tournée. */
 const creating = ref(false)
-const { actionLoading, deleteLoading } = actions
+const { actionLoading, deleteLoading, bulkProgress } = actions
 
-const selectedIds = ref<string[]>([])
+const selection = useReportSelection({ reports, total: totalReports, filterKey: list.filterKey, appliedScope })
+const { selectedIds, selected, extended, extending, canExtend, tooMany, manualOnly } = selection
+
+/** Ce que le bandeau de sélection rappelle : le périmètre, la recherche et les filtres. */
+const SCOPE_LABELS: Record<string, string> = { mine: 'Mon périmètre', unassigned: 'Sans responsable', external: 'Confiés à l’extérieur' }
+const selectionLabel = computed(() => [
+  SCOPE_LABELS[appliedScope.value] ?? serviceOf(appliedScope.value.replace('service:', ''))?.name,
+  search.value.trim() ? `« ${search.value.trim()} »` : undefined,
+  ...activeChips({
+    status: filterStatus.value, category: filterCategory.value, days: filterDays.value, overdueOnly: onlyOverdue.value,
+    reply: filterReply.value, source: filterSource.value, categories: tenantCategories.value,
+  }).map((chip) => chip.label),
+].filter(Boolean).join(' · '))
 const selectedReport = ref<Report | null>(null)
 const slideOverOpen = ref(false)
 /**
@@ -113,36 +130,55 @@ const bulkDeleteModalOpen = ref(false)
 const bulkTransmitOpen = ref(false)
 
 // ─── Trier : fusionner, annuler, classer indésirable — une ligne ou une sélection ─────
-const triage = useBulkLifecycle(async () => { await refreshAll() })
+const triage = useBulkLifecycle(async (done) => {
+  selection.remove(done)
+  await refreshAll()
+})
 /** Les signalements visés : la ligne dont on a ouvert le menu, ou la sélection. */
 const triageIds = ref<string[]>([])
 const triageMode = ref<'annule' | 'indesirable' | 'merge' | null>(null)
 
+/** Les signalements déjà clos de la sélection : le serveur les refuserait un par un. */
+const triageSkipped = ref(0)
+
 function startTriage(ids: string[], mode: 'annule' | 'indesirable' | 'merge') {
-  triageIds.value = ids
+  const closed = new Set(selected.value.filter((report) => isClosed(report.status)).map((report) => report.id))
+  const open = ids.filter((id) => !closed.has(id))
+  if (open.length === 0) {
+    toast.info('Rien à trier', 'Les signalements sélectionnés sont déjà clos.')
+    return
+  }
+  triageSkipped.value = ids.length - open.length
+  triageIds.value = open
   triageMode.value = mode
+}
+
+/** Les signalements que notre action groupée est en train de changer — le temps réel nous les renvoie. */
+const ownAction = new Set<string>()
+async function asOwnAction<T>(ids: string[], action: () => Promise<T>): Promise<T> {
+  ids.forEach((id) => ownAction.add(id))
+  try {
+    return await action()
+  } finally {
+    // L'écho arrive après la réponse : on lui laisse le temps de passer.
+    setTimeout(() => ids.forEach((id) => ownAction.delete(id)), 5_000)
+  }
 }
 
 async function submitClose(payload: { text: string }) {
   const mode = triageMode.value
   if (mode !== 'annule' && mode !== 'indesirable') return
-  if (await triage.closeMany(triageIds.value, mode, payload.text)) {
-    triageMode.value = null
-    selectedIds.value = selectedIds.value.filter((id) => !triageIds.value.includes(id))
-  }
+  if (await asOwnAction(triageIds.value, () => triage.closeMany(triageIds.value, mode, payload.text))) triageMode.value = null
 }
 
 async function submitMerge(targetId: string) {
-  if (await triage.mergeMany(triageIds.value, targetId)) {
-    triageMode.value = null
-    selectedIds.value = selectedIds.value.filter((id) => !triageIds.value.includes(id))
-  }
+  if (await asOwnAction(triageIds.value, () => triage.mergeMany(triageIds.value, targetId))) triageMode.value = null
 }
 const reportToDelete = ref<Report | null>(null)
 
-// Une sélection change de contenu : ce qui était coché sur la page précédente
-// n'a plus de sens ici.
-list.onFilterChange.value = () => { selectedIds.value = [] }
+// Un autre filtre est une autre liste : ce qui était coché n'y a plus de sens. Changer de page, en
+// revanche, garde la sélection.
+list.onFilterChange.value = () => { selection.clear() }
 
 /**
  * Le délai moyen affiché dans la barre latérale.
@@ -172,11 +208,6 @@ onMounted(() => {
   void loadPerformance()
 })
 
-function goToPage(page: number) {
-  selectedIds.value = []
-  list.goToPage(page)
-}
-
 // ─── Gestes ──────────────────────────────────────────────────────────────────
 
 async function updateStatus(reportId: string, status: ReportStatus, comment?: string) {
@@ -190,14 +221,24 @@ async function updateStatus(reportId: string, status: ReportStatus, comment?: st
   }
 }
 
+/** Au-delà d'une page, on agit sur des lignes qu'on ne voit pas : on confirme avant. */
+const takeConfirmOpen = ref(false)
+const toTake = computed(() => selected.value.filter(({ status }) => status === 'en_attente' || status === 'transmis').length)
+
+function requestBulkTake() {
+  if (toTake.value > PAGE_SIZE) takeConfirmOpen.value = true
+  else void bulkTakeCharge()
+}
+
 async function bulkTakeCharge() {
-  await actions.bulkTakeCharge(reports.value, selectedIds.value, meId.value)
-  selectedIds.value = []
+  takeConfirmOpen.value = false
+  selection.remove(await asOwnAction(selectedIds.value, () => actions.bulkTakeCharge(selected.value, meId.value)))
 }
 
 async function confirmDelete() {
   if (!reportToDelete.value) return
   if (await actions.deleteReport(reportToDelete.value)) {
+    selection.remove([reportToDelete.value.id])
     deleteModalOpen.value = false
     reportToDelete.value = null
   }
@@ -205,7 +246,7 @@ async function confirmDelete() {
 
 async function confirmBulkDelete() {
   if (await actions.deleteReports(selectedIds.value)) {
-    selectedIds.value = []
+    selection.clear()
     bulkDeleteModalOpen.value = false
   }
 }
@@ -218,14 +259,12 @@ async function confirmBulkDelete() {
  * La boîte de dialogue bascule alors en saisie libre, qu'elle sait déjà faire.
  */
 const bulkRecipients = computed(() => {
-  const selected = reports.value.filter((report) => selectedIds.value.includes(report.id))
-  const categories = new Set(selected.map((report) => report.category))
+  const categories = new Set(selected.value.map((report) => report.category))
   return categories.size === 1 ? getServiceEmails([...categories][0]) : []
 })
 
 const bulkCategoryLabel = computed(() => {
-  const selected = reports.value.filter((report) => selectedIds.value.includes(report.id))
-  const categories = new Set(selected.map((report) => report.category))
+  const categories = new Set(selected.value.map((report) => report.category))
   return categories.size === 1 ? getCategoryLabel([...categories][0]) : undefined
 })
 
@@ -259,10 +298,15 @@ async function onAssigned() {
   }
 }
 
+/** La transmission d'une sélection la solde ; celle d'une fiche n'y touche pas. */
+async function onBulkTransmitted() {
+  selection.clear()
+  await onTransmitted()
+}
+
 async function onTransmitted() {
   invalidateAll()
   await refreshAll()
-  selectedIds.value = []
 
   // Le panneau reste ouvert : l'agent veut voir le résultat de son geste, pas
   // chercher où le signalement est passé.
@@ -431,6 +475,8 @@ const { connectionStatus, notifications, newReportIds, removeNotification } = us
     if (report) report.vote_count = newCount
   },
 
+  isOwnAction: (reportId) => ownAction.has(reportId),
+
   onCitizenReply: (comment) => noteReply(comment.report_id),
 })
 
@@ -562,7 +608,7 @@ const COLUMNS = computed<DataColumn[]>(() => [
           ? 'Aucun signalement ne correspond à ces filtres.'
           : 'Aucun signalement pour le moment.'"
         @row-click="openSlideOver"
-        @page-change="goToPage"
+        @page-change="list.goToPage"
       >
         <template #toolbar>
           <div class="px-4 pt-3">
@@ -607,11 +653,22 @@ const COLUMNS = computed<DataColumn[]>(() => [
           </div>
         </template>
 
+        <template #selection>
+          <SelectionBanner
+            :count="selectedIds.length" :total="totalReports" :can-extend="canExtend" :too-many="tooMany"
+            :extended="extended" :extending="extending" :filter-label="selectionLabel"
+            @extend="selection.extend" @clear="selection.clear"
+          />
+        </template>
+
         <template #bulk>
           <ReportsBulkBar
             :can-delete="isAdmin"
-            :loading="actionLoading"
-            @take-charge="bulkTakeCharge"
+            :manual-only="manualOnly"
+            :extended="extended"
+            :progress="bulkProgress"
+            :loading="actionLoading || triage.saving.value"
+            @take-charge="requestBulkTake"
             @transmit="bulkTransmitOpen = true"
             @lifecycle="startTriage(selectedIds, $event)"
             @remove="bulkDeleteModalOpen = true"
@@ -716,7 +773,7 @@ const COLUMNS = computed<DataColumn[]>(() => [
     <LifecycleDialog
       :open="triageMode === 'annule' || triageMode === 'indesirable'"
       :mode="triageMode === 'indesirable' ? 'indesirable' : 'annule'"
-      :count="triageIds.length" :saving="triage.saving.value"
+      :count="triageIds.length" :skipped="triageSkipped" :saving="triage.saving.value" :progress="triage.progress.value"
       @close="triageMode = null" @submit="submitClose"
     />
     <MergeDialog
@@ -738,6 +795,17 @@ const COLUMNS = computed<DataColumn[]>(() => [
     />
 
     <AppModal
+      :open="takeConfirmOpen"
+      :title="`Prendre en charge ${toTake} signalements`"
+      description="Ceux que personne n’a vous seront confiés, les autres gardent leur responsable. Les habitants concernés sont prévenus. Gardez cette page ouverte jusqu’à la fin."
+      confirm-text="Prendre en charge"
+      cancel-text="Annuler"
+      @confirm="bulkTakeCharge"
+      @cancel="takeConfirmOpen = false"
+      @close="takeConfirmOpen = false"
+    />
+
+    <AppModal
       :open="bulkDeleteModalOpen"
       title="Supprimer les signalements"
       :description="`Supprimer ${selectedIds.length} signalement${selectedIds.length > 1 ? 's' : ''} ? Cette action est irréversible.`"
@@ -756,7 +824,7 @@ const COLUMNS = computed<DataColumn[]>(() => [
       :category-label="bulkCategoryLabel"
       :configured="bulkRecipients"
       @close="bulkTransmitOpen = false"
-      @transmitted="onTransmitted"
+      @transmitted="onBulkTransmitted"
     />
 
     <ReportDetailSidebar

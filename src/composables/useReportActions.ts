@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { useApi } from '@/composables/useApi'
 import { useToast } from '@/composables/useToast'
 import { STATUS_PILLS } from '@/lib/reportStatus'
+import type { BulkProgress } from '@/composables/useBulkLifecycle'
 import type { Report, ReportStatus } from '@/types'
 
 /**
@@ -27,6 +28,8 @@ export function useReportActions(options: {
 
   const actionLoading = ref(false)
   const deleteLoading = ref(false)
+  /** Où en est une prise en charge groupée. `null` quand il n'y en a pas. */
+  const bulkProgress = ref<BulkProgress | null>(null)
 
   function reason(err: unknown, fallback: string): string {
     const message = (err as { message?: string })?.message
@@ -89,47 +92,63 @@ export function useReportActions(options: {
   }
 
   /**
-   * Prendre en charge une sélection.
+   * Prendre en charge une sélection. Rend ce qui n'est plus à faire — pris, ou déjà plus loin.
    *
    * En série plutôt qu'en parallèle : l'endpoint de statut est atomique par
    * signalement, et trente requêtes simultanées font surtout tomber le rate
    * limiter. Les signalements qui ne sont pas à cette étape sont ignorés, pas
-   * renvoyés en erreur.
+   * renvoyés en erreur. Un refus n'arrête pas la série ; une panne ou un plafond
+   * de débit, si : tous les suivants échoueraient pareil.
    */
-  async function bulkTakeCharge(reports: Report[], selectedIds: string[], meId: string | null = null): Promise<void> {
-    const targets = reports.filter(
-      (report) => selectedIds.includes(report.id) &&
-        (report.status === 'en_attente' || report.status === 'transmis')
-    )
+  async function bulkTakeCharge(
+    selection: Pick<Report, 'id' | 'status' | 'assignee_id'>[], meId: string | null = null
+  ): Promise<string[]> {
+    const targets = selection.filter(({ status }) => status === 'en_attente' || status === 'transmis')
+    const settled = selection.filter((report) => !targets.includes(report)).map(({ id }) => id)
 
     if (targets.length === 0) {
-      toast.info('Rien à prendre en charge', 'Les signalements sélectionnés sont déjà en cours ou résolus.')
-      return
+      toast.info('Rien à prendre en charge', 'Les signalements sélectionnés sont déjà en cours ou clos.')
+      return settled
     }
 
     actionLoading.value = true
     let done = 0
-    try {
-      for (const report of targets) {
+    let failure: unknown = null
+    for (const report of targets) {
+      if (targets.length > 1) bulkProgress.value = { done, total: targets.length }
+      try {
         await claim(report, meId)
         await apiFetch(`/api/reports/${report.id}/status`, {
           method: 'PATCH',
           body: { status: 'pris_en_charge' },
         })
         done += 1
+        settled.push(report.id)
+      } catch (err) {
+        failure ??= err
+        const status = (err as { status?: number })?.status
+        if (status === undefined || status === 429 || status >= 500) break
       }
+    }
+
+    if (failure === null) {
       toast.success(`${done} signalement${done > 1 ? 's' : ''} pris en charge`)
-    } catch (err) {
+    } else {
       // Ce qui est passé est passé : le dire évite de relancer toute la série.
       toast.error(
         done > 0 ? `${done} sur ${targets.length} pris en charge` : 'Prise en charge impossible',
-        reason(err, 'Réessayez dans un instant.')
+        reason(failure, 'Réessayez dans un instant.')
       )
-    } finally {
-      options.invalidate()
+    }
+
+    options.invalidate()
+    try {
       await options.refresh()
+    } finally {
+      bulkProgress.value = null
       actionLoading.value = false
     }
+    return settled
   }
 
   async function deleteReport(report: Report): Promise<boolean> {
@@ -165,5 +184,5 @@ export function useReportActions(options: {
     }
   }
 
-  return { actionLoading, deleteLoading, updateStatus, take, bulkTakeCharge, deleteReport, deleteReports }
+  return { actionLoading, deleteLoading, bulkProgress, updateStatus, take, bulkTakeCharge, deleteReport, deleteReports }
 }

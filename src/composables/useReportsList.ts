@@ -138,12 +138,19 @@ export function useReportsList() {
     filterReply.value = ''
   }
 
-  async function loadReports() {
+  async function loadReports(): Promise<void> {
     const response = await apiFetch<{
       data: Report[]
       pagination: { page: number; limit: number; total: number; totalPages: number }
       scope: string
     }>(`/api/admin/reports?${listQuery.value}`, { cache: { maxAge: 5_000 } })
+
+    // Une action groupée peut vider la dernière page : on recule au lieu de montrer une table vide.
+    const last = Math.max(response.pagination.totalPages, 1)
+    if (currentPage.value > last) {
+      currentPage.value = last
+      return loadReports()
+    }
 
     appliedScope.value = response.scope
     reports.value = response.data

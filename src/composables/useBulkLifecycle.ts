@@ -7,18 +7,25 @@ export interface BulkResult {
   failed: { id: string; code: string; message: string }[]
 }
 
+export interface BulkProgress { done: number; total: number }
+
+/** Le serveur en accepte 50 ; par 20, l'avancement affiché bouge et aucune requête ne dure. */
+export const CHUNK_SIZE = 20
+
 /**
  * Annuler, classer indésirable ou fusionner depuis le tableau — une ligne ou une
  * sélection, par le même chemin : une ligne est une sélection d'un.
  *
- * Le serveur traite le lot signalement par signalement et rend ce qui est passé
- * et, pour le reste, pourquoi. L'écran le dit tel quel : « 4 annulés, 1 refusé »
- * avec le motif du refus, pour que l'agent sache lequel reste à faire.
+ * La sélection part par paquets. Le serveur traite chacun signalement par signalement et
+ * rend ce qui est passé et, pour le reste, pourquoi. L'écran le dit tel quel : « 4 annulés,
+ * 1 refusé » avec le motif du refus. `onDone` reçoit ce qui est **passé** : le reste demeure
+ * coché, pour que l'agent voie ce qu'il lui reste à faire.
  */
-export function useBulkLifecycle(onDone: () => Promise<void> | void) {
+export function useBulkLifecycle(onDone: (done: string[]) => Promise<void> | void) {
   const { apiFetch, invalidateCachePattern } = useApi()
   const toast = useToast()
   const saving = ref(false)
+  const progress = ref<BulkProgress | null>(null)
 
   const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`
 
@@ -38,29 +45,41 @@ export function useBulkLifecycle(onDone: () => Promise<void> | void) {
     return done.length > 0
   }
 
-  async function run(path: string, body: Record<string, unknown>, verb: { one: string; many: string }): Promise<boolean> {
+  async function run(path: string, ids: string[], body: Record<string, unknown>, verb: { one: string; many: string }): Promise<boolean> {
+    if (saving.value || ids.length === 0) return false
     saving.value = true
+    const result: BulkResult = { done: [], failed: [] }
     try {
-      const response = await apiFetch<{ data: BulkResult }>(path, { method: 'POST', body })
-      invalidateCachePattern(/^\/api\/(admin\/(reports|counters|stats)|reports)/)
-      const ok = report(response.data, verb)
-      await onDone()
-      return ok
+      for (let start = 0; start < ids.length; start += CHUNK_SIZE) {
+        if (ids.length > CHUNK_SIZE) progress.value = { done: start, total: ids.length }
+        const response = await apiFetch<{ data: BulkResult }>(path, { method: 'POST', body: { ids: ids.slice(start, start + CHUNK_SIZE), ...body } })
+        result.done.push(...response.data.done)
+        result.failed.push(...response.data.failed)
+      }
+      return report(result, verb)
     } catch (err) {
+      // Les paquets déjà passés le sont pour de bon : le dire, plutôt que « impossible ».
       const message = (err as { message?: string })?.message
-      toast.error('Action impossible', message && message !== 'Failed to fetch' ? message : 'Réessayez dans un instant.')
-      return false
+      toast.error(
+        result.done.length > 0 ? `Interrompu : ${plural(result.done.length, verb.one, verb.many)} sur ${ids.length}` : 'Action impossible',
+        message && message !== 'Failed to fetch' ? message : 'Réessayez dans un instant.'
+      )
+      return result.done.length > 0
     } finally {
+      invalidateCachePattern(/^\/api\/(admin\/(reports|counters|stats)|reports)/)
+      // Même après une erreur : un paquet interrompu a pu passer côté serveur.
+      await onDone(result.done)
+      progress.value = null
       saving.value = false
     }
   }
 
   const closeMany = (ids: string[], status: 'annule' | 'indesirable', comment: string) =>
-    run('/api/reports/close', { ids, status, comment },
+    run('/api/reports/close', ids, { status, comment },
       status === 'annule' ? { one: 'signalement annulé', many: 'signalements annulés' } : { one: 'signalement classé indésirable', many: 'signalements classés indésirables' })
 
   const mergeMany = (ids: string[], targetId: string) =>
-    run('/api/reports/merge', { ids, targetId }, { one: 'doublon fusionné', many: 'doublons fusionnés' })
+    run('/api/reports/merge', ids, { targetId }, { one: 'doublon fusionné', many: 'doublons fusionnés' })
 
-  return { saving, closeMany, mergeMany }
+  return { saving, progress, closeMany, mergeMany }
 }

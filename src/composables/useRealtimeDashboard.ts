@@ -20,6 +20,8 @@ export function useRealtimeDashboard(options: {
   onVoteChange: (reportId: string, newCount: number) => void
   /** Un habitant vient de répondre à un message de la commune. */
   onCitizenReply?: (comment: Record<string, any>) => void
+  /** Ce changement vient-il de notre propre action groupée ? Elle a déjà son message : pas d'annonce de plus. */
+  isOwnAction?: (reportId: string) => boolean
 }) {
   const { getCategoryDisplay } = useTenantCategories()
   const { getStatusConfig } = useReportStatuses()
@@ -138,7 +140,9 @@ export function useRealtimeDashboard(options: {
 
           if (newStatus !== oldStatus) {
             options.onStatusChange(id, newStatus, oldStatus)
+          }
 
+          if (newStatus !== oldStatus && !options.isOwnAction?.(id)) {
             const statusLabel = getStatusConfig(newStatus).label
 
             addNotification({

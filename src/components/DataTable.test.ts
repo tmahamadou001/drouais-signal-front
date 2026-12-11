@@ -59,13 +59,23 @@ describe('selection', () => {
     expect(wrapper.emitted('update:selected')?.[0]).toEqual([[]])
   })
 
+  it('the header only speaks for its page: what is selected elsewhere stays', async () => {
+    const add = table({ selectable: true, selected: ['z'] })
+    await add.find('[aria-label="Sélectionner la page"]').trigger('click')
+    expect(add.emitted('update:selected')?.[0]).toEqual([['z', 'a', 'b']])
+
+    const off = table({ selectable: true, selected: ['z', 'a', 'b'] })
+    await off.find('[aria-label="Désélectionner la page"]').trigger('click')
+    expect(off.emitted('update:selected')?.[0]).toEqual([['z']])
+  })
+
   it('selects every row from the header, and clears it back', async () => {
     const all = table({ selectable: true, selected: [] })
-    await all.find('[aria-label="Tout sélectionner"]').trigger('click')
+    await all.find('[aria-label="Sélectionner la page"]').trigger('click')
     expect(all.emitted('update:selected')?.[0]).toEqual([['a', 'b']])
 
     const none = table({ selectable: true, selected: ['a', 'b'] })
-    await none.find('[aria-label="Tout désélectionner"]').trigger('click')
+    await none.find('[aria-label="Désélectionner la page"]').trigger('click')
     expect(none.emitted('update:selected')?.[0]).toEqual([[]])
   })
 })

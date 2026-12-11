@@ -20,6 +20,10 @@ const props = defineProps<{
   currentDate?: string | null
   /** Combien de signalements le geste touche (le tableau en annule plusieurs d'un coup). */
   count?: number
+  /** Déjà clos dans la sélection : laissés de côté, et dits. */
+  skipped?: number
+  /** Où en est un lot envoyé par paquets. */
+  progress?: { done: number; total: number } | null
 }>()
 
 const emit = defineEmits<{
@@ -70,7 +74,10 @@ const copy = computed(() => {
   const base = COPY[props.mode]
   if ((props.count ?? 1) <= 1 || (props.mode !== 'annule' && props.mode !== 'indesirable')) return base
   const label = props.mode === 'annule' ? 'Annuler' : 'Classer comme indésirables'
-  return { ...base, title: `${label} ${props.count} signalements`, cta: props.mode === 'annule' ? `Annuler ${props.count} signalements` : `Classer ${props.count} indésirables`, hint: `${base.hint} Le même motif vaut pour toute la sélection.` }
+  const who = props.mode === 'annule'
+    ? 'Les habitants concernés sont prévenus, motif à l’appui. Les signalements sortent de la carte publique.'
+    : 'Spam ou hors sujet. Les habitants ne sont pas prévenus ; les signalements sortent de la carte publique.'
+  return { ...base, title: `${label} ${props.count} signalements`, cta: props.mode === 'annule' ? `Annuler ${props.count} signalements` : `Classer ${props.count} indésirables`, hint: `${who} Le même motif vaut pour toute la sélection.` }
 })
 const needsReason = computed(() => props.mode !== 'plan')
 const today = new Date().toISOString().slice(0, 10)
@@ -101,6 +108,9 @@ function submit() {
           <div class="min-w-0 flex-1">
             <h2 class="text-[15px] font-bold leading-[1.3] text-brand-900">{{ copy.title }}</h2>
             <p class="mt-0.5 text-xs leading-[1.4] text-muted">{{ copy.hint }}</p>
+            <p v-if="skipped" class="mt-1 text-xs leading-[1.4] text-muted" data-testid="lifecycle-skipped">
+              {{ skipped > 1 ? `${skipped} signalements déjà clos sont laissés` : '1 signalement déjà clos est laissé' }} de côté.
+            </p>
           </div>
         </header>
 
@@ -144,7 +154,7 @@ function submit() {
             type="submit" :disabled="saving || !valid" data-testid="lifecycle-submit"
             class="h-9 rounded-[10px] bg-brand-700 px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {{ copy.cta }}
+            {{ progress ? `${progress.done} sur ${progress.total}…` : copy.cta }}
           </button>
         </footer>
       </form>
