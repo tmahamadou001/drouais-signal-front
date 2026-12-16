@@ -1,10 +1,7 @@
 <script setup lang="ts">
 /**
- * La première colonne : ce qu'il faut savoir d'une ligne sans l'ouvrir.
- *
- * Le titre, et à côté seulement ce qui appelle une décision — le retard, les
- * messages non lus, la catégorisation automatique. L'adresse en dessous, parce
- * qu'elle situe sans presser.
+ * First column: what to know about a row without opening it. Title, then only what calls for a decision
+ * or context (overdue, replies, public updates, unread, typed by the town hall, AI). Address below.
  */
 import type { Report } from '@/types'
 import AppIcon from '@/components/AppIcon.vue'
@@ -45,6 +42,15 @@ defineProps<{
           Précision demandée
         </span>
         <span
+          v-if="report.public_update_count"
+          class="flex flex-none items-center gap-1 rounded-md bg-brand-50 px-1.5 py-[3px] text-[11px] font-semibold leading-none text-brand-700"
+          :title="`${report.public_update_count} information(s) publique(s)`"
+          data-testid="public-update-count"
+        >
+          <AppIcon name="Megaphone" :size="11" />
+          {{ report.public_update_count }}
+        </span>
+        <span
           v-if="unread"
           class="flex flex-none items-center gap-1 rounded-md bg-brand-700 px-1.5 py-[3px] text-[11px] font-semibold leading-none text-white"
           title="Nouveaux messages"
@@ -52,8 +58,7 @@ defineProps<{
           <AppIcon name="MessageCircle" :size="11" />
           {{ unread }}
         </span>
-        <!-- Saisi par la commune : sans ce repère, l'agent ouvre la fiche pour
-             comprendre pourquoi il ne peut pas écrire à l'habitant. -->
+        <!-- Typed in by the commune: otherwise the agent opens it to learn why they cannot write to the resident. -->
         <span
           v-if="report.source === 'agent'"
           class="flex flex-none items-center gap-1 rounded-md bg-canvas px-1.5 py-[3px] text-[11px] font-semibold leading-none text-muted"

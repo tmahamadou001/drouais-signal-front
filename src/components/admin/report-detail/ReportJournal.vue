@@ -1,13 +1,7 @@
 <script setup lang="ts">
 /**
- * Le journal du signalement : qui a fait bouger le statut, quand, et pourquoi.
- *
- * **La frise dit où l'on en est ; le journal dit qui l'a décidé.** Ce panneau
- * ne listait que les entrées portant un motif : un agent qui marquait un
- * signalement résolu ne laissait aucune trace lisible, et l'onglet restait vide
- * juste après l'action. Tout est listé, et tout a la même forme — une carte —
- * parce que deux traitements visuels pour une même nature d'information font
- * chercher la différence là où il n'y en a pas.
+ * The report's journal: who moved the status, when and why, plus team and public-update events.
+ * The trail says where it stands; the journal says who decided. Every entry has the same card form.
  */
 import { computed } from 'vue'
 import type { StatusHistoryEntry } from '@/types'
@@ -17,7 +11,7 @@ import { statusPill } from '@/lib/reportStatus'
 
 const props = withDefaults(defineProps<{
   history: StatusHistoryEntry[]
-  /** Les gestes d'organisation : qui a confié le signalement à qui. */
+  /** Organisation events: who assigned the report to whom. */
   events?: TeamEvent[]
 }>(), { events: () => [] })
 
@@ -25,27 +19,20 @@ type Row =
   | { kind: 'status'; at: string; entry: StatusHistoryEntry }
   | { kind: 'team'; at: string; event: TeamEvent }
 
-/**
- * Les changements de statut et les gestes d'organisation, **dans un seul fil**.
- *
- * Deux listes séparées obligeaient à les recouper de tête pour comprendre
- * pourquoi un signalement était chez quelqu'un. Le plus récent d'abord :
- * c'est ce qu'on vient de faire qu'on relit.
- */
+/** Status changes and organisation events in one thread, most recent first. */
 const entries = computed<Row[]>(() =>
   [
     ...props.history.map((entry): Row => ({ kind: 'status', at: entry.changed_at, entry })),
     ...props.events.map((event): Row => ({ kind: 'team', at: event.createdAt, event })),
   ]
     .map((row, index) => ({ row, index }))
-    // À date égale, le plus tard dans l'ordre reçu passe devant : c'est l'ordre
-    // que l'historique avait déjà, et il ne dépend pas de la précision des horodatages.
+    // Same timestamp: later in received order comes first, independent of timestamp precision.
     .sort((a, b) => Date.parse(b.row.at) - Date.parse(a.row.at) || b.index - a.index)
     .map(({ row }) => row)
 )
 
-/** Ce que dit un geste d'organisation, à la voix de l'historique. */
-const TEAM_ICONS: Record<string, string> = { auto_routed: 'Route', planned: 'CalendarClock', unplanned: 'CalendarX', reopened: 'RotateCcw', merged: 'GitMerge', merged_into: 'GitMerge', category_changed: 'Tag', transmitted: 'Send' }
+/** What an organisation event says, in the history's voice. */
+const TEAM_ICONS: Record<string, string> = { auto_routed: 'Route', planned: 'CalendarClock', unplanned: 'CalendarX', reopened: 'RotateCcw', merged: 'GitMerge', merged_into: 'GitMerge', category_changed: 'Tag', transmitted: 'Send', public_update: 'Megaphone', public_update_edited: 'Megaphone', public_update_retracted: 'Megaphone' }
 const teamIcon = (kind: string) => TEAM_ICONS[kind] ?? 'UserCheck'
 
 function formatDay(value?: string | null): string {
@@ -77,31 +64,23 @@ function teamLabel(event: TeamEvent): string {
       return `${who} a corrigé la catégorie (${event.detail ?? ''})`
     case 'transmitted':
       return `${who} a transmis de nouveau à ${event.detail ?? 'un intervenant extérieur'}`
+    case 'public_update':
+      return `${who} a publié une information : « ${event.detail ?? ''} »`
+    case 'public_update_edited':
+      return `${who} a corrigé une information : « ${event.detail ?? ''} »`
+    case 'public_update_retracted':
+      return `${who} a retiré une information publique`
     case 'reopened':
       return `${who} a rouvert le signalement${event.note ? ` — ${event.note}` : ''}`
   }
 }
 
-/**
- * Le dépôt, reconnaissable sans colonne supplémentaire.
- *
- * `insert_initial_status_history` (migration 017) écrit la seule ligne où
- * `old_status` et `new_status` sont égaux. Elle n'a pas d'auteur, et elle
- * tombait donc dans le repli « Service extérieur » — le journal annonçait un
- * prestataire là où il n'y avait que l'habitant qui venait de signaler.
- */
+/** The deposit: the only row where `old_status` equals `new_status` (migration 017), with no author. */
 function isCreation(entry: StatusHistoryEntry): boolean {
   return !entry.agent_id && entry.old_status === entry.new_status
 }
 
-/**
- * Le nom du service, extrait de ce que le serveur a préfixé.
- *
- * `routes/serviceHandoff.ts` écrit soit « Éclairage : note », soit « Via le
- * lien de transmission (Éclairage) ». Le nom est donc déjà dans le texte : le
- * répéter en étiquette générique — « Service extérieur » au-dessus de
- * « Éclairage : … » — dit deux fois moins bien la même chose.
- */
+/** Service name, taken from the prefix `routes/serviceHandoff.ts` wrote. */
 function serviceName(comment: string | null): string | null {
   if (!comment) return null
 
@@ -120,21 +99,14 @@ function actor(entry: StatusHistoryEntry): { label: string; icon: string } {
     return { label: 'Transmission automatique', icon: 'Bot' }
   }
 
-  // L'auteur clôt ou rouvre le sien (migration 050) ; avant elle, des habitants le faisaient.
-  // Sans agent, ces lignes tombaient dans « Service extérieur ».
+  // The author closes or reopens their own report (migration 050); without an agent these looked external.
   if (entry.comment?.startsWith('Auteur — ')) return { label: 'Auteur du signalement', icon: 'User' }
   if (entry.comment?.startsWith('Habitants — ')) return { label: 'Habitants', icon: 'Users' }
 
   return { label: serviceName(entry.comment) ?? 'Intervenant extérieur', icon: 'Truck' }
 }
 
-/**
- * Ce qu'il reste à lire une fois l'auteur écrit au-dessus.
- *
- * Le préfixe est retiré, et « Via le lien de transmission (X) » disparaît
- * entièrement : l'étiquette porte déjà le nom du service, et la colonne de
- * statut dit ce qu'il a fait.
- */
+/** What remains to read once the author is shown: the prefix and "Via le lien de transmission (X)" go. */
 function body(entry: StatusHistoryEntry): string | null {
   const comment = entry.comment?.trim()
   if (!comment) return null
@@ -161,15 +133,7 @@ const when = (value: string) =>
     </span>
 
     <div class="flex flex-col gap-2">
-      <!--
-        L'alignement suit le contenu.
-
-        `items-start` est juste quand un motif suit l'en-tête : la pastille doit
-        rester en haut, à hauteur du nom. Sur une entrée sans motif, il ne reste
-        qu'une ligne de texte de douze pixels face à une pastille de vingt-huit,
-        et les aligner par le haut les fait paraître décalées — c'est le cas le
-        plus fréquent du journal, pas un cas limite.
-      -->
+      <!-- Alignment follows content: top-aligned with a reason below, centred on a one-line entry. -->
       <template v-for="row in entries" :key="row.kind === 'status' ? row.entry.id : `team-${row.event.id}`">
       <article
         v-if="row.kind === 'team'"

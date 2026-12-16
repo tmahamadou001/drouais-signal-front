@@ -1,12 +1,12 @@
-/** Le travail d'équipe : ce que l'API rend (voir `server/src/services/*`). */
+/** Team work: what the API returns (see `server/src/services/*`). */
 
 export interface DirectoryMember {
   userId: string
   firstName: string | null
   lastName: string | null
-  /** « Prénom Nom », ou `null` quand aucun des deux n'est renseigné. */
+  /** "First Last", or `null` when neither is set. */
   name: string | null
-  /** Rendue seulement quand le nom manque : de quoi distinguer deux membres jamais nommés. */
+  /** Returned only when the name is missing, to tell two unnamed members apart. */
   email?: string | null
   role: 'admin' | 'agent' | 'observer'
   jobTitle: string | null
@@ -18,9 +18,9 @@ export interface TenantService {
   description: string | null
   color: string | null
   memberIds: string[]
-  /** Les catégories que l'aiguillage lui envoie. */
+  /** Categories routed to it. */
   routedCategories: string[]
-  /** Signalements ouverts qui lui sont rattachés. */
+  /** Open reports attached to it. */
   reportCount: number
 }
 
@@ -47,22 +47,26 @@ export interface ActivityItem {
 export interface TeamEvent {
   id: string
   kind: 'auto_routed' | 'assigned' | 'unassigned' | 'service_changed' | 'planned' | 'unplanned' | 'reopened' | 'merged' | 'merged_into' | 'category_changed' | 'transmitted'
+    | 'public_update' | 'public_update_edited' | 'public_update_retracted'
   createdAt: string
   actorName: string | null
   assigneeName: string | null
   serviceName: string | null
-  /** `planned` : la date prévue, AAAA-MM-JJ. */
+  /** `planned`: the date, YYYY-MM-DD. */
   plannedFor?: string | null
-  /** `reopened` : le motif ; `planned` : la précision. */
+  /** `reopened`: the reason; `planned`: the note. */
   note?: string | null
-  /** `merged` / `merged_into` : la référence de l'autre signalement ; `category_changed` : « ancienne → nouvelle » ; `transmitted` : à qui. */
+  /**
+   * `merged` / `merged_into`: the other reference; `category_changed`: "old → new"; `transmitted`: to whom;
+   * `public_update(_edited)`: the published text.
+   */
   detail?: string | null
 }
 
-/** Où en est une transmission à un intervenant extérieur. */
+/** Where a sending to an external intervener stands. */
 export type HandoffState = 'sent' | 'acknowledged' | 'done' | 'expired'
 
-/** Une transmission, telle que le détail la rend. Le lien lui-même n'est jamais rendu. */
+/** A sending as the detail returns it. The link itself is never returned. */
 export interface ExternalHandoff {
   id: string
   serviceName: string | null
@@ -74,7 +78,7 @@ export interface ExternalHandoff {
   state: HandoffState
 }
 
-/** Ce que la liste en dit : la plus récente, et combien il y en a eu. */
+/** What the list says: the latest, and how many. */
 export interface ExternalSummary {
   serviceName: string | null
   recipient: string
@@ -83,17 +87,17 @@ export interface ExternalSummary {
   count: number
 }
 
-/** Ce que l'équipe voit d'un signalement en plus du public. */
+/** What the team sees of a report beyond the public. */
 export interface TeamView {
   assignee: { id: string; name: string | null } | null
   service: { id: string; name: string } | null
   assignedAt: string | null
   events: TeamEvent[]
-  /** Ce que les habitants ont dit : toujours là, plus là, suivent, merci. */
+  /** What residents said: still there, gone, following, thanks. */
   votes?: { toujours_la: number; plus_la: number; suivre: number; merci: number }
-  /** Chez qui il a été transmis hors de la mairie, la plus récente d'abord. */
+  /** Sent outside the town hall, latest first. */
   handoffs?: ExternalHandoff[]
-  /** Peut-on bloquer l'auteur, et l'est-il déjà. `null` : le serveur n'a pas su le dire. */
+  /** Can the author be blocked, and are they already. `null`: unknown. */
   author?: { blockable: boolean; blocked: boolean } | null
 }
 
@@ -113,9 +117,9 @@ export interface AbuseSettings {
 export interface Counters {
   mine: number
   unassigned: number
-  /** « Réponse reçue » : l'habitant a répondu, personne n'a encore regardé. */
+  /** The resident answered, nobody has looked yet. */
   replied: number
-  /** « Précision demandée » : la question attend l'habitant. */
+  /** The question awaits the resident. */
   waiting: number
 }
 
@@ -137,5 +141,5 @@ export interface InternalMessage {
   created_at: string
 }
 
-/** Le périmètre de la liste : `mine`, `all`, `unassigned`, `external` ou `service:<id>`. */
+/** List scope: `mine`, `all`, `unassigned`, `external` or `service:<id>`. */
 export type Scope = string
