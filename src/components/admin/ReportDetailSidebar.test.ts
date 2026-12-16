@@ -23,7 +23,7 @@ vi.mock('@/composables/useApi', () => ({
 
 vi.mock('@/composables/useReplyTemplates', async () => {
   const { ref } = await import('vue')
-  return { useReplyTemplates: () => ({ templates: ref([]), loading: ref(false), load: vi.fn(), save: vi.fn(), remove: vi.fn() }) }
+  return { useReplyTemplates: () => ({ templates: ref([]), citizenTemplates: ref([]), publicTemplates: ref([]), loading: ref(false), load: vi.fn(), save: vi.fn(), remove: vi.fn() }) }
 })
 vi.mock('@/composables/useReportComments', () => ({
   useReportComments: () => ({

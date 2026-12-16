@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import TemplatePicker from '@/components/admin/report-detail/TemplatePicker.vue'
+import { useReplyTemplates } from '@/composables/useReplyTemplates'
 import { containsPersonalData, PUBLIC_UPDATE_MAX_LENGTH } from '@/types/publicUpdate'
 
 const props = defineProps<{ initial?: string; saving: boolean; submitLabel: string }>()
@@ -11,6 +13,14 @@ watch(() => props.initial, (value) => { body.value = value ?? '' })
 const trimmed = computed(() => body.value.trim())
 const personal = computed(() => containsPersonalData(trimmed.value))
 const canSubmit = computed(() => !props.saving && trimmed.value.length > 0 && trimmed.value.length <= PUBLIC_UPDATE_MAX_LENGTH && !personal.value)
+
+const replyTemplates = useReplyTemplates()
+onMounted(() => void replyTemplates.load())
+
+/** Inserts a public template; the agent rereads and adapts before publishing. */
+function insertTemplate(text: string) {
+  body.value = (body.value.trim() ? `${body.value.trimEnd()}\n${text}` : text).slice(0, PUBLIC_UPDATE_MAX_LENGTH)
+}
 
 function submit() {
   if (canSubmit.value) emit('submit', trimmed.value)
@@ -33,7 +43,10 @@ defineExpose({ clear: () => { body.value = '' } })
       Ce message sera public : retirez l’adresse e-mail ou le numéro de téléphone.
     </p>
     <div class="flex items-center justify-between gap-2">
-      <span class="text-xs text-faint">Visible par tous, sans votre nom · {{ trimmed.length }}/{{ PUBLIC_UPDATE_MAX_LENGTH }}</span>
+      <div class="flex min-w-0 items-center gap-3">
+        <TemplatePicker :templates="replyTemplates.publicTemplates.value" @pick="insertTemplate" />
+        <span class="truncate text-xs text-faint">Visible par tous, sans votre nom · {{ trimmed.length }}/{{ PUBLIC_UPDATE_MAX_LENGTH }}</span>
+      </div>
       <div class="flex gap-2">
         <button type="button" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-muted hover:bg-canvas" @click="emit('cancel')">Annuler</button>
         <button

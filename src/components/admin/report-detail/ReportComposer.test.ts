@@ -4,7 +4,7 @@ import { ref } from 'vue'
 
 const list = ref<any[]>([])
 const load = vi.fn()
-vi.mock('@/composables/useReplyTemplates', () => ({ useReplyTemplates: () => ({ templates: list, loading: ref(false), load }) }))
+vi.mock('@/composables/useReplyTemplates', () => ({ useReplyTemplates: () => ({ templates: list, citizenTemplates: list, publicTemplates: ref([]), loading: ref(false), load }) }))
 
 import ReportComposer from './ReportComposer.vue'
 

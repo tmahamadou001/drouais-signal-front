@@ -1,19 +1,17 @@
 <script setup lang="ts">
 /**
- * La zone de réponse à l'habitant.
- *
- * L'avertissement en tête est la partie qui compte : écrire dans le vide est le
- * défaut le plus coûteux de cet écran — l'agent croit avoir répondu, l'habitant
- * n'a rien reçu, et rien ne le signale.
+ * The reply box to the resident. The warning on top matters most: writing into the void is the costliest
+ * failure here (the agent thinks they answered, the resident got nothing).
  */
 import { ref, onMounted } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useReplyTemplates } from '@/composables/useReplyTemplates'
+import TemplatePicker from '@/components/admin/report-detail/TemplatePicker.vue'
 
 defineProps<{
   sending: boolean
   uploading: boolean
-  /** L'habitant n'a laissé aucun moyen de contact. */
+  /** The resident left no way to be contacted. */
   unreachable: boolean
 }>()
 
@@ -25,19 +23,17 @@ const emit = defineEmits<{
 const MAX_MESSAGE = 500
 
 const replyTemplates = useReplyTemplates()
-const pickerOpen = ref(false)
 onMounted(() => void replyTemplates.load())
 
-/** Le modèle s'insère, il ne part pas : l'agent relit et adapte avant d'envoyer. */
+/** A template is inserted, never sent: the agent rereads and adapts. */
 function insertTemplate(body: string) {
   draft.value = (draft.value.trim() ? `${draft.value.trimEnd()}\n${body}` : body).slice(0, MAX_MESSAGE)
-  pickerOpen.value = false
 }
 
 const draft = ref('')
 const photoUrl = ref('')
 const isResolutionPhoto = ref(false)
-/** « Demander une précision » : le message attend une réponse, et la liste le dit. */
+/** "Demander une précision": the message awaits an answer, and the list shows it. */
 const isQuestion = ref(false)
 const photoInput = ref<HTMLInputElement | null>(null)
 
@@ -53,7 +49,7 @@ function send() {
   emit('send', draft.value, photoUrl.value || undefined, isResolutionPhoto.value, isQuestion.value)
 }
 
-/** Le brouillon est vidé par le parent, une fois l'envoi confirmé — pas avant. */
+/** The parent clears the draft once sending is confirmed, not before. */
 function reset() {
   draft.value = ''
   photoUrl.value = ''
@@ -108,29 +104,7 @@ defineExpose({ reset, setPhoto })
 
     <div class="flex items-center gap-2.5 whitespace-nowrap">
       <input ref="photoInput" type="file" accept="image/*" class="hidden" @change="onFile" />
-      <div v-if="replyTemplates.templates.value.length > 0" class="relative flex-none">
-        <button
-          class="flex items-center gap-1.5 text-xs font-semibold leading-none text-brand-700"
-          data-testid="open-templates" @click="pickerOpen = !pickerOpen"
-        >
-          <AppIcon name="MessageSquareText" :size="14" :stroke-width="1.75" />
-          Modèles
-        </button>
-        <div
-          v-if="pickerOpen"
-          class="absolute bottom-full left-0 z-10 mb-2 flex max-h-[260px] w-[280px] flex-col overflow-y-auto rounded-xl border border-line bg-white py-1 shadow-ds-lg"
-          role="listbox"
-        >
-          <button
-            v-for="template in replyTemplates.templates.value" :key="template.id" role="option"
-            class="flex flex-col gap-0.5 px-3 py-2 text-left hover:bg-canvas" :data-testid="`template-${template.id}`"
-            @click="insertTemplate(template.body)"
-          >
-            <span class="text-[13px] font-semibold text-ink">{{ template.title }}</span>
-            <span class="line-clamp-2 text-[11px] leading-[1.4] text-muted">{{ template.body }}</span>
-          </button>
-        </div>
-      </div>
+      <TemplatePicker :templates="replyTemplates.citizenTemplates.value" @pick="insertTemplate" />
       <button
         class="flex flex-none items-center gap-1.5 text-xs font-semibold leading-none text-brand-700 disabled:opacity-50"
         :disabled="uploading"

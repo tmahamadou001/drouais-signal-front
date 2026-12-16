@@ -1,19 +1,19 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useApi } from '@/composables/useApi'
 import { useToast } from '@/composables/useToast'
+
+/** `citizen`: a private reply to one resident. `public`: a town hall update everyone reads (migration 057). */
+export type TemplateAudience = 'citizen' | 'public'
 
 export interface ReplyTemplate {
   id: string
   title: string
   body: string
+  audience: TemplateAudience
   updatedAt: string
 }
 
-/**
- * Les réponses types de la commune, partagées entre le sélecteur du panneau de
- * détail et la page de gestion : une seule liste, chargée une fois, mise à jour
- * par les gestes de l'administrateur.
- */
+// One list for the pickers and the management page, loaded once.
 const templates = ref<ReplyTemplate[]>([])
 const loaded = ref(false)
 const loading = ref(false)
@@ -27,21 +27,24 @@ export function useReplyTemplates() {
     return message && message !== 'Failed to fetch' ? message : fallback
   }
 
+  const citizenTemplates = computed(() => templates.value.filter((t) => (t.audience ?? 'citizen') === 'citizen'))
+  const publicTemplates = computed(() => templates.value.filter((t) => t.audience === 'public'))
+
   async function load(force = false) {
     if ((loaded.value && !force) || loading.value) return
     loading.value = true
     try {
-      const res = await apiFetch<{ data: ReplyTemplate[] }>('/api/reply-templates')
+      const res = await apiFetch<{ data: ReplyTemplate[] }>('/api/reply-templates?audience=all')
       templates.value = res.data
       loaded.value = true
     } catch {
-      // Le sélecteur reste simplement vide : écrire à la main fonctionne toujours.
+      // The pickers stay empty: typing by hand still works.
     } finally {
       loading.value = false
     }
   }
 
-  async function save(input: { title: string; body: string }, id?: string): Promise<boolean> {
+  async function save(input: { title: string; body: string; audience: TemplateAudience }, id?: string): Promise<boolean> {
     try {
       await apiFetch(id ? `/api/reply-templates/${id}` : '/api/reply-templates', {
         method: id ? 'PATCH' : 'POST',
@@ -68,5 +71,5 @@ export function useReplyTemplates() {
     }
   }
 
-  return { templates, loading, load, save, remove }
+  return { templates, citizenTemplates, publicTemplates, loading, load, save, remove }
 }

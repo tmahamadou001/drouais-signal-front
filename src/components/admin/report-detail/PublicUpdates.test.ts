@@ -1,9 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { ref } from 'vue'
 
 const { apiFetch, toast } = vi.hoisted(() => ({ apiFetch: vi.fn(), toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock('@/composables/useApi', () => ({ useApi: () => ({ apiFetch, invalidateCache: vi.fn() }) }))
 vi.mock('@/composables/useToast', () => ({ useToast: () => toast }))
+const publicList = ref<any[]>([])
+vi.mock('@/composables/useReplyTemplates', () => ({ useReplyTemplates: () => ({ publicTemplates: publicList, citizenTemplates: ref([]), load: vi.fn() }) }))
 
 import PublicUpdates from './PublicUpdates.vue'
 
@@ -74,5 +77,16 @@ describe('PublicUpdates', () => {
     await w.get('form').trigger('submit')
     await flushPromises()
     expect(toast.error).toHaveBeenCalledWith('Publication impossible', 'Ce signalement est clos.')
+  })
+
+  it('offers the public templates only, and inserts one without publishing', async () => {
+    publicList.value = [{ id: 'pt1', title: 'Pièce', body: 'La pièce est commandée.', audience: 'public', updatedAt: '' }]
+    const wrapper = mount(PublicUpdates, { props: { reportId: 'r1', initial: [], canAct: true, isAdmin: false, userId: 'julie', canPublish: true }, global: { stubs: { AppIcon: true, AppModal: true } } })
+    await wrapper.find('[data-testid="public-update-add"]').trigger('click')
+    await wrapper.find('[data-testid="open-templates"]').trigger('click')
+    await wrapper.find('[data-testid="template-pt1"]').trigger('click')
+    expect((wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe('La pièce est commandée.')
+    expect(apiFetch).not.toHaveBeenCalled()
+    publicList.value = []
   })
 })
