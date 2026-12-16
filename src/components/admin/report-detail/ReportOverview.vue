@@ -1,30 +1,8 @@
 <script setup lang="ts">
 /**
- * La fiche : ce qu'est le signalement, et où il en est.
- *
- * C'est la vue par défaut, et la seule dont le contenu **ne grandit jamais** —
- * elle tient dans un écran quel que soit l'âge du signalement. C'est ce qui
- * justifiait de la séparer du journal et de la conversation.
- *
- * ── L'agencement ───────────────────────────────────────────────────────────
- *
- * **L'identité en deux colonnes**, puis une pile pleine largeur : suivi,
- * description, carte.
- *
- * La vignette de la photo tient à gauche de l'état, du titre et des faits.
- * C'est plus serré qu'un bandeau, et rien n'y est perdu : la photo s'agrandit
- * au clic, donc elle n'a pas besoin de la largeur pour être consultable — et
- * la place ainsi gagnée fait tenir l'identité entière au-dessus de la ligne de
- * flottaison, ce qu'aucune version en pile n'arrivait à faire.
- *
- * Les trois blocs du bas, eux, prennent toute la largeur : ils n'ont pas de
- * voisin naturel, et la partager les rendait tous plus petits sans rien
- * rapprocher.
- *
- * La carte en dernier parce que c'est le seul bloc dont on peut se passer :
- * l'adresse est déjà dans les faits, et un agent ne descend jusqu'ici que s'il
- * compte s'y rendre. Elle y gagne d'être enfin lisible — 220 px de haut sur
- * toute la largeur, au lieu d'une vignette où le marqueur touchait les bords.
+ * The Fiche view: what the report is and where it stands. The only view that never grows.
+ * Identity in two columns (thumbnail, state, title, facts), then full width: trail, town hall updates,
+ * description, map. The map comes last: the address is already in the facts.
  */
 import type { Report, StatusHistoryEntry } from '@/types'
 import ReportHeadline from '@/components/admin/report-detail/ReportHeadline.vue'
@@ -50,7 +28,7 @@ const emit = defineEmits<{ zoom: [url: string] }>()
 
 <template>
   <div class="flex flex-col gap-5">
-    <!-- L'identité : la vignette, puis l'état, le titre et les faits. -->
+    <!-- Identity: the thumbnail, then state, title and facts. -->
     <div class="flex gap-4">
       <ReportPhoto
         :photo-url="report.photo_url"
@@ -75,6 +53,9 @@ const emit = defineEmits<{ zoom: [url: string] }>()
     </div>
 
     <ReportStatusTrail :report="report" :history="history" :overdue="overdue" />
+
+    <!-- What the town hall tells everyone sits right under where the report stands. -->
+    <slot name="after-trail" />
 
     <div class="flex flex-col gap-[7px]">
       <span class="whitespace-nowrap text-[11px] font-semibold leading-none tracking-[0.08em] text-muted">

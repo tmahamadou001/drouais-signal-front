@@ -388,16 +388,18 @@ watch([view, thread], async ([nextView, nextThread]) => {
                   :contact="contact"
                   :unreachable="citizenUnreachable"
                   @zoom="lightboxUrl = $event"
-                />
-                <PublicUpdates
-                  class="mt-5"
-                  :report-id="report.id"
-                  :initial="publicUpdates"
-                  :can-act="canAct"
-                  :is-admin="isAdmin"
-                  :user-id="user?.id ?? null"
-                  :can-publish="report.partner === true && report.is_published === true && !isClosed(report.status)"
-                />
+                >
+                  <template #after-trail>
+                    <PublicUpdates
+                      :report-id="report.id"
+                      :initial="publicUpdates"
+                      :can-act="canAct"
+                      :is-admin="isAdmin"
+                      :user-id="user?.id ?? null"
+                      :can-publish="report.partner === true && report.is_published === true && !isClosed(report.status)"
+                    />
+                  </template>
+                </ReportOverview>
                 <AuthorBlock
                   v-if="isAdmin"
                   :report-id="report.id"
