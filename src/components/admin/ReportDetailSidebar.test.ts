@@ -816,3 +816,43 @@ describe('an observer', () => {
     expect(wrapper.text()).toContain('Aucun changement de statut pour l’instant')
   })
 })
+
+describe('writing to the resident', () => {
+  async function typeAndSend(wrapper: ReturnType<typeof sidebar>, text: string) {
+    await flushPromises()
+    await wrapper.find('textarea').setValue(text)
+    const send = wrapper.findAll('button').find((b) => b.text().includes('Envoyer'))!
+    await send.trigger('click')
+    await flushPromises()
+  }
+
+  it('sends the message and clears the draft once the server accepted it', async () => {
+    postAgentMessage.mockResolvedValue(true)
+    const wrapper = conversation()
+
+    await typeAndSend(wrapper, 'La pièce est commandée.')
+
+    expect(postAgentMessage).toHaveBeenCalledWith('La pièce est commandée.', undefined, false, false)
+    expect((wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe('')
+  })
+
+  it('keeps the draft when sending failed, so nothing is lost', async () => {
+    postAgentMessage.mockResolvedValue(false)
+    const wrapper = conversation()
+
+    await typeAndSend(wrapper, 'Brouillon précieux')
+
+    expect((wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe('Brouillon précieux')
+  })
+
+  it('clears the draft when stepping to another report', async () => {
+    const wrapper = conversation()
+    await flushPromises()
+    await wrapper.find('textarea').setValue('Pour le premier habitant')
+
+    await wrapper.setProps({ report: report({ id: 'other', reference: 'LAL-2026-00999' }) })
+    await flushPromises()
+
+    expect((wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe('')
+  })
+})
